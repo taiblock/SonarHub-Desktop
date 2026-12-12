@@ -1,0 +1,681 @@
+// Modified by Sonar Hub contributors, 2026-12-12. See NOTICE.
+// Modified by lx-optimize on 2026-11-21: 提高次要文字对比度（--color-font-label 450→650，ADR-001）
+@import './reset.less';
+@import './animate.less';
+@import './layout.less';
+
+*, *::after, *::before {
+	-webkit-user-drag: none;
+}
+
+/* P5：--den-* 标准档回落与两档覆盖由 components/density.ts 的唯一数据源生成，
+   在 App.vue 挂载前注入 <style id="p5-density-tokens">；这里不再手写第二份数字。 */
+:root {
+  --color-primary: rgb(77, 175, 124);
+  --color-primary-alpha-100: rgba(77, 175, 124, 0.90);
+  --color-primary-alpha-200: rgba(77, 175, 124, 0.80);
+  --color-primary-alpha-300: rgba(77, 175, 124, 0.70);
+  --color-primary-alpha-400: rgba(77, 175, 124, 0.60);
+  --color-primary-alpha-500: rgba(77, 175, 124, 0.50);
+  --color-primary-alpha-600: rgba(77, 175, 124, 0.40);
+  --color-primary-alpha-700: rgba(77, 175, 124, 0.30);
+  --color-primary-alpha-800: rgba(77, 175, 124, 0.20);
+  --color-primary-alpha-900: rgba(77, 175, 124, 0.10);
+  --color-primary-dark-100: rgb(69,158,112);
+  --color-primary-dark-100-alpha-100: rgba(69, 158, 112, 0.90);
+  --color-primary-dark-100-alpha-200: rgba(69, 158, 112, 0.80);
+  --color-primary-dark-100-alpha-300: rgba(69, 158, 112, 0.70);
+  --color-primary-dark-100-alpha-400: rgba(69, 158, 112, 0.60);
+  --color-primary-dark-100-alpha-500: rgba(69, 158, 112, 0.50);
+  --color-primary-dark-100-alpha-600: rgba(69, 158, 112, 0.40);
+  --color-primary-dark-100-alpha-700: rgba(69, 158, 112, 0.30);
+  --color-primary-dark-100-alpha-800: rgba(69, 158, 112, 0.20);
+  --color-primary-dark-100-alpha-900: rgba(69, 158, 112, 0.10);
+  --color-primary-dark-200: rgb(62,142,101);
+  --color-primary-dark-200-alpha-100: rgba(62, 142, 101, 0.90);
+  --color-primary-dark-200-alpha-200: rgba(62, 142, 101, 0.80);
+  --color-primary-dark-200-alpha-300: rgba(62, 142, 101, 0.70);
+  --color-primary-dark-200-alpha-400: rgba(62, 142, 101, 0.60);
+  --color-primary-dark-200-alpha-500: rgba(62, 142, 101, 0.50);
+  --color-primary-dark-200-alpha-600: rgba(62, 142, 101, 0.40);
+  --color-primary-dark-200-alpha-700: rgba(62, 142, 101, 0.30);
+  --color-primary-dark-200-alpha-800: rgba(62, 142, 101, 0.20);
+  --color-primary-dark-200-alpha-900: rgba(62, 142, 101, 0.10);
+  --color-primary-dark-300: rgb(56,128,91);
+  --color-primary-dark-300-alpha-100: rgba(56, 128, 91, 0.90);
+  --color-primary-dark-300-alpha-200: rgba(56, 128, 91, 0.80);
+  --color-primary-dark-300-alpha-300: rgba(56, 128, 91, 0.70);
+  --color-primary-dark-300-alpha-400: rgba(56, 128, 91, 0.60);
+  --color-primary-dark-300-alpha-500: rgba(56, 128, 91, 0.50);
+  --color-primary-dark-300-alpha-600: rgba(56, 128, 91, 0.40);
+  --color-primary-dark-300-alpha-700: rgba(56, 128, 91, 0.30);
+  --color-primary-dark-300-alpha-800: rgba(56, 128, 91, 0.20);
+  --color-primary-dark-300-alpha-900: rgba(56, 128, 91, 0.10);
+  --color-primary-dark-400: rgb(50,115,82);
+  --color-primary-dark-400-alpha-100: rgba(50, 115, 82, 0.90);
+  --color-primary-dark-400-alpha-200: rgba(50, 115, 82, 0.80);
+  --color-primary-dark-400-alpha-300: rgba(50, 115, 82, 0.70);
+  --color-primary-dark-400-alpha-400: rgba(50, 115, 82, 0.60);
+  --color-primary-dark-400-alpha-500: rgba(50, 115, 82, 0.50);
+  --color-primary-dark-400-alpha-600: rgba(50, 115, 82, 0.40);
+  --color-primary-dark-400-alpha-700: rgba(50, 115, 82, 0.30);
+  --color-primary-dark-400-alpha-800: rgba(50, 115, 82, 0.20);
+  --color-primary-dark-400-alpha-900: rgba(50, 115, 82, 0.10);
+  --color-primary-dark-500: rgb(45,104,74);
+  --color-primary-dark-500-alpha-100: rgba(45, 104, 74, 0.90);
+  --color-primary-dark-500-alpha-200: rgba(45, 104, 74, 0.80);
+  --color-primary-dark-500-alpha-300: rgba(45, 104, 74, 0.70);
+  --color-primary-dark-500-alpha-400: rgba(45, 104, 74, 0.60);
+  --color-primary-dark-500-alpha-500: rgba(45, 104, 74, 0.50);
+  --color-primary-dark-500-alpha-600: rgba(45, 104, 74, 0.40);
+  --color-primary-dark-500-alpha-700: rgba(45, 104, 74, 0.30);
+  --color-primary-dark-500-alpha-800: rgba(45, 104, 74, 0.20);
+  --color-primary-dark-500-alpha-900: rgba(45, 104, 74, 0.10);
+  --color-primary-dark-600: rgb(41,94,67);
+  --color-primary-dark-600-alpha-100: rgba(41, 94, 67, 0.90);
+  --color-primary-dark-600-alpha-200: rgba(41, 94, 67, 0.80);
+  --color-primary-dark-600-alpha-300: rgba(41, 94, 67, 0.70);
+  --color-primary-dark-600-alpha-400: rgba(41, 94, 67, 0.60);
+  --color-primary-dark-600-alpha-500: rgba(41, 94, 67, 0.50);
+  --color-primary-dark-600-alpha-600: rgba(41, 94, 67, 0.40);
+  --color-primary-dark-600-alpha-700: rgba(41, 94, 67, 0.30);
+  --color-primary-dark-600-alpha-800: rgba(41, 94, 67, 0.20);
+  --color-primary-dark-600-alpha-900: rgba(41, 94, 67, 0.10);
+  --color-primary-dark-700: rgb(37,85,60);
+  --color-primary-dark-700-alpha-100: rgba(37, 85, 60, 0.90);
+  --color-primary-dark-700-alpha-200: rgba(37, 85, 60, 0.80);
+  --color-primary-dark-700-alpha-300: rgba(37, 85, 60, 0.70);
+  --color-primary-dark-700-alpha-400: rgba(37, 85, 60, 0.60);
+  --color-primary-dark-700-alpha-500: rgba(37, 85, 60, 0.50);
+  --color-primary-dark-700-alpha-600: rgba(37, 85, 60, 0.40);
+  --color-primary-dark-700-alpha-700: rgba(37, 85, 60, 0.30);
+  --color-primary-dark-700-alpha-800: rgba(37, 85, 60, 0.20);
+  --color-primary-dark-700-alpha-900: rgba(37, 85, 60, 0.10);
+  --color-primary-dark-800: rgb(33,77,54);
+  --color-primary-dark-800-alpha-100: rgba(33, 77, 54, 0.90);
+  --color-primary-dark-800-alpha-200: rgba(33, 77, 54, 0.80);
+  --color-primary-dark-800-alpha-300: rgba(33, 77, 54, 0.70);
+  --color-primary-dark-800-alpha-400: rgba(33, 77, 54, 0.60);
+  --color-primary-dark-800-alpha-500: rgba(33, 77, 54, 0.50);
+  --color-primary-dark-800-alpha-600: rgba(33, 77, 54, 0.40);
+  --color-primary-dark-800-alpha-700: rgba(33, 77, 54, 0.30);
+  --color-primary-dark-800-alpha-800: rgba(33, 77, 54, 0.20);
+  --color-primary-dark-800-alpha-900: rgba(33, 77, 54, 0.10);
+  --color-primary-dark-900: rgb(30,69,49);
+  --color-primary-dark-900-alpha-100: rgba(30, 69, 49, 0.90);
+  --color-primary-dark-900-alpha-200: rgba(30, 69, 49, 0.80);
+  --color-primary-dark-900-alpha-300: rgba(30, 69, 49, 0.70);
+  --color-primary-dark-900-alpha-400: rgba(30, 69, 49, 0.60);
+  --color-primary-dark-900-alpha-500: rgba(30, 69, 49, 0.50);
+  --color-primary-dark-900-alpha-600: rgba(30, 69, 49, 0.40);
+  --color-primary-dark-900-alpha-700: rgba(30, 69, 49, 0.30);
+  --color-primary-dark-900-alpha-800: rgba(30, 69, 49, 0.20);
+  --color-primary-dark-900-alpha-900: rgba(30, 69, 49, 0.10);
+  --color-primary-dark-1000: rgb(27,62,44);
+  --color-primary-dark-1000-alpha-100: rgba(27, 62, 44, 0.90);
+  --color-primary-dark-1000-alpha-200: rgba(27, 62, 44, 0.80);
+  --color-primary-dark-1000-alpha-300: rgba(27, 62, 44, 0.70);
+  --color-primary-dark-1000-alpha-400: rgba(27, 62, 44, 0.60);
+  --color-primary-dark-1000-alpha-500: rgba(27, 62, 44, 0.50);
+  --color-primary-dark-1000-alpha-600: rgba(27, 62, 44, 0.40);
+  --color-primary-dark-1000-alpha-700: rgba(27, 62, 44, 0.30);
+  --color-primary-dark-1000-alpha-800: rgba(27, 62, 44, 0.20);
+  --color-primary-dark-1000-alpha-900: rgba(27, 62, 44, 0.10);
+  --color-primary-light-100: rgb(113,191,150);
+  --color-primary-light-100-alpha-100: rgba(113, 191, 150, 0.90);
+  --color-primary-light-100-alpha-200: rgba(113, 191, 150, 0.80);
+  --color-primary-light-100-alpha-300: rgba(113, 191, 150, 0.70);
+  --color-primary-light-100-alpha-400: rgba(113, 191, 150, 0.60);
+  --color-primary-light-100-alpha-500: rgba(113, 191, 150, 0.50);
+  --color-primary-light-100-alpha-600: rgba(113, 191, 150, 0.40);
+  --color-primary-light-100-alpha-700: rgba(113, 191, 150, 0.30);
+  --color-primary-light-100-alpha-800: rgba(113, 191, 150, 0.20);
+  --color-primary-light-100-alpha-900: rgba(113, 191, 150, 0.10);
+  --color-primary-light-200: rgb(141,204,171);
+  --color-primary-light-200-alpha-100: rgba(141, 204, 171, 0.90);
+  --color-primary-light-200-alpha-200: rgba(141, 204, 171, 0.80);
+  --color-primary-light-200-alpha-300: rgba(141, 204, 171, 0.70);
+  --color-primary-light-200-alpha-400: rgba(141, 204, 171, 0.60);
+  --color-primary-light-200-alpha-500: rgba(141, 204, 171, 0.50);
+  --color-primary-light-200-alpha-600: rgba(141, 204, 171, 0.40);
+  --color-primary-light-200-alpha-700: rgba(141, 204, 171, 0.30);
+  --color-primary-light-200-alpha-800: rgba(141, 204, 171, 0.20);
+  --color-primary-light-200-alpha-900: rgba(141, 204, 171, 0.10);
+  --color-primary-light-300: rgb(164,214,188);
+  --color-primary-light-300-alpha-100: rgba(164, 214, 188, 0.90);
+  --color-primary-light-300-alpha-200: rgba(164, 214, 188, 0.80);
+  --color-primary-light-300-alpha-300: rgba(164, 214, 188, 0.70);
+  --color-primary-light-300-alpha-400: rgba(164, 214, 188, 0.60);
+  --color-primary-light-300-alpha-500: rgba(164, 214, 188, 0.50);
+  --color-primary-light-300-alpha-600: rgba(164, 214, 188, 0.40);
+  --color-primary-light-300-alpha-700: rgba(164, 214, 188, 0.30);
+  --color-primary-light-300-alpha-800: rgba(164, 214, 188, 0.20);
+  --color-primary-light-300-alpha-900: rgba(164, 214, 188, 0.10);
+  --color-primary-light-400: rgb(182,222,201);
+  --color-primary-light-400-alpha-100: rgba(182, 222, 201, 0.90);
+  --color-primary-light-400-alpha-200: rgba(182, 222, 201, 0.80);
+  --color-primary-light-400-alpha-300: rgba(182, 222, 201, 0.70);
+  --color-primary-light-400-alpha-400: rgba(182, 222, 201, 0.60);
+  --color-primary-light-400-alpha-500: rgba(182, 222, 201, 0.50);
+  --color-primary-light-400-alpha-600: rgba(182, 222, 201, 0.40);
+  --color-primary-light-400-alpha-700: rgba(182, 222, 201, 0.30);
+  --color-primary-light-400-alpha-800: rgba(182, 222, 201, 0.20);
+  --color-primary-light-400-alpha-900: rgba(182, 222, 201, 0.10);
+  --color-primary-light-500: rgb(197,229,212);
+  --color-primary-light-500-alpha-100: rgba(197, 229, 212, 0.90);
+  --color-primary-light-500-alpha-200: rgba(197, 229, 212, 0.80);
+  --color-primary-light-500-alpha-300: rgba(197, 229, 212, 0.70);
+  --color-primary-light-500-alpha-400: rgba(197, 229, 212, 0.60);
+  --color-primary-light-500-alpha-500: rgba(197, 229, 212, 0.50);
+  --color-primary-light-500-alpha-600: rgba(197, 229, 212, 0.40);
+  --color-primary-light-500-alpha-700: rgba(197, 229, 212, 0.30);
+  --color-primary-light-500-alpha-800: rgba(197, 229, 212, 0.20);
+  --color-primary-light-500-alpha-900: rgba(197, 229, 212, 0.10);
+  --color-primary-light-600: rgb(209,234,221);
+  --color-primary-light-600-alpha-100: rgba(209, 234, 221, 0.90);
+  --color-primary-light-600-alpha-200: rgba(209, 234, 221, 0.80);
+  --color-primary-light-600-alpha-300: rgba(209, 234, 221, 0.70);
+  --color-primary-light-600-alpha-400: rgba(209, 234, 221, 0.60);
+  --color-primary-light-600-alpha-500: rgba(209, 234, 221, 0.50);
+  --color-primary-light-600-alpha-600: rgba(209, 234, 221, 0.40);
+  --color-primary-light-600-alpha-700: rgba(209, 234, 221, 0.30);
+  --color-primary-light-600-alpha-800: rgba(209, 234, 221, 0.20);
+  --color-primary-light-600-alpha-900: rgba(209, 234, 221, 0.10);
+  --color-primary-light-700: rgb(218,238,228);
+  --color-primary-light-700-alpha-100: rgba(218, 238, 228, 0.90);
+  --color-primary-light-700-alpha-200: rgba(218, 238, 228, 0.80);
+  --color-primary-light-700-alpha-300: rgba(218, 238, 228, 0.70);
+  --color-primary-light-700-alpha-400: rgba(218, 238, 228, 0.60);
+  --color-primary-light-700-alpha-500: rgba(218, 238, 228, 0.50);
+  --color-primary-light-700-alpha-600: rgba(218, 238, 228, 0.40);
+  --color-primary-light-700-alpha-700: rgba(218, 238, 228, 0.30);
+  --color-primary-light-700-alpha-800: rgba(218, 238, 228, 0.20);
+  --color-primary-light-700-alpha-900: rgba(218, 238, 228, 0.10);
+  --color-primary-light-800: rgb(225,241,233);
+  --color-primary-light-800-alpha-100: rgba(225, 241, 233, 0.90);
+  --color-primary-light-800-alpha-200: rgba(225, 241, 233, 0.80);
+  --color-primary-light-800-alpha-300: rgba(225, 241, 233, 0.70);
+  --color-primary-light-800-alpha-400: rgba(225, 241, 233, 0.60);
+  --color-primary-light-800-alpha-500: rgba(225, 241, 233, 0.50);
+  --color-primary-light-800-alpha-600: rgba(225, 241, 233, 0.40);
+  --color-primary-light-800-alpha-700: rgba(225, 241, 233, 0.30);
+  --color-primary-light-800-alpha-800: rgba(225, 241, 233, 0.20);
+  --color-primary-light-800-alpha-900: rgba(225, 241, 233, 0.10);
+  --color-primary-light-900: rgb(231,244,237);
+  --color-primary-light-900-alpha-100: rgba(231, 244, 237, 0.90);
+  --color-primary-light-900-alpha-200: rgba(231, 244, 237, 0.80);
+  --color-primary-light-900-alpha-300: rgba(231, 244, 237, 0.70);
+  --color-primary-light-900-alpha-400: rgba(231, 244, 237, 0.60);
+  --color-primary-light-900-alpha-500: rgba(231, 244, 237, 0.50);
+  --color-primary-light-900-alpha-600: rgba(231, 244, 237, 0.40);
+  --color-primary-light-900-alpha-700: rgba(231, 244, 237, 0.30);
+  --color-primary-light-900-alpha-800: rgba(231, 244, 237, 0.20);
+  --color-primary-light-900-alpha-900: rgba(231, 244, 237, 0.10);
+  --color-primary-light-1000: rgb(255,255,255);
+  --color-primary-light-1000-alpha-100: rgba(255, 255, 255, 0.90);
+  --color-primary-light-1000-alpha-200: rgba(255, 255, 255, 0.80);
+  --color-primary-light-1000-alpha-300: rgba(255, 255, 255, 0.70);
+  --color-primary-light-1000-alpha-400: rgba(255, 255, 255, 0.60);
+  --color-primary-light-1000-alpha-500: rgba(255, 255, 255, 0.50);
+  --color-primary-light-1000-alpha-600: rgba(255, 255, 255, 0.40);
+  --color-primary-light-1000-alpha-700: rgba(255, 255, 255, 0.30);
+  --color-primary-light-1000-alpha-800: rgba(255, 255, 255, 0.20);
+  --color-primary-light-1000-alpha-900: rgba(255, 255, 255, 0.10);
+  --color-theme: rgb(77, 175, 124);
+  // --color-scrollbar-track:
+
+  // --color-900: #fff;
+  // --color-800: #fafafa;
+  // --color-700: #f5f5f5;
+  // --color-600: #eeeeee;
+  // --color-500: #e0e0e0;
+  // --color-400: #bdbdbd;
+  // --color-300: #9e9e9e;
+  // --color-200: #757575;
+  // --color-100: #616161;
+  // --color-050: #424242;
+  // --color-000: #212121;
+  // --color-000: #fff;
+  // --color-050: #fafafa;
+  // --color-100: #f5f5f5;
+  // --color-200: #eeeeee;
+  // --color-300: #e0e0e0;
+  // --color-400: #bdbdbd;
+  // --color-500: #9e9e9e;
+  // --color-600: #757575;
+  // --color-700: #616161;
+  // --color-800: #424242;
+  // --color-900: #212121;
+
+  --color-000: rgb(255,255,255);
+  --color-050: rgb(244,244,244);
+  --color-100: rgb(233,233,233);
+  --color-150: rgb(222,222,222);
+  --color-200: rgb(211,211,211);
+  --color-250: rgb(200,200,200);
+  --color-300: rgb(188,188,188);
+  --color-350: rgb(177,177,177);
+  --color-400: rgb(166,166,166);
+  --color-450: rgb(155,155,155);
+  --color-500: rgb(144,144,144);
+  --color-550: rgb(133,133,133);
+  --color-600: rgb(122,122,122);
+  --color-650: rgb(111,111,111);
+  --color-700: rgb(100,100,100);
+  --color-750: rgb(89,89,89);
+  --color-800: rgb(77,77,77);
+  --color-850: rgb(66,66,66);
+  --color-900: rgb(55,55,55);
+  --color-950: rgb(44,44,44);
+  --color-1000: rgb(33, 33, 33);
+
+  --color-app-background: var(--color-primary-light-600-alpha-600);
+  --color-main-background: rgba(255, 255, 255, 0.9);
+  --color-nav-font: var(--color-primary);
+  // --color-app-background: rgba(0, 0, 0, .5);
+  // --color-main-background: rgba(0, 0, 0, 0.26);
+  --color-btn-hide: #3bc2b2;
+  --color-btn-min: #85c43b;
+  // --color-btn-max: #e7aa36;
+  --color-btn-close: #fab4a0;
+
+  --color-badge-primary: var(--color-primary);
+  --color-badge-secondary: #4baed5;
+  --color-badge-tertiary: #e7aa36;
+
+  --color-font: var(--color-850);
+  // P1：原为 --color-450，白底上只有 2.78:1（AA 要求 4.5:1），整屏灰字看起来"发虚"。
+  // 抬到 --color-600（≈ rgb(122,122,122) → 4.9:1），所有主题一并受益。
+  --color-font-label: var(--color-650);
+  --color-primary-font: var(--color-primary);
+  --color-primary-font-hover: var(--color-primary-alpha-300);
+  --color-primary-font-active: var(--color-primary-dark-100-alpha-200);
+  --color-primary-background: var(--color-primary-light-400-alpha-700);
+  --color-primary-background-hover: var(--color-primary-light-300-alpha-800);
+  --color-primary-background-active: var(--color-primary-light-100-alpha-800);
+  --color-button-font: var(--color-primary-alpha-100);
+  --color-button-font-selected: var(--color-primary-dark-100-alpha-100);
+  --color-button-background: var(--color-primary-light-400-alpha-700);
+  --color-button-background-selected: var(--color-primary-alpha-600);
+  --color-button-background-hover: var(--color-primary-light-300-alpha-600);
+  --color-button-background-active: var(--color-primary-light-100-alpha-600);
+  --color-list-header-border-bottom: 1px solid var(--color-line);
+  --color-content-background: var(--color-primary-light-1000);
+
+  /* ---- 中性表面与描边（P10 · Veriscan 语言）----
+     这套界面靠**描边强度**分层，不靠明度堆叠：卡片与控件同色，页面 / 面板 / 卡面只差一条 1px 线。
+     组件的 --color-primary-background(-hover/-active) 语义仍是「主色淡底」，
+     但「悬停 / 选中」另有中性档，否则每套彩色主题里 hover 都会泛成主题色、整屏显脏。
+
+     默认值全部回落到旧有派生 —— 13 套彩色主题观感不变；
+     azure（亮）/ black（暗）在主题 extInfo 里给出真正的中性面与描边档（见 ADR-010）。 */
+  --color-panel: var(--color-app-background);
+  --color-canvas: var(--color-main-background);
+  --color-raised: var(--color-main-background);
+  --color-hover: var(--color-primary-background-hover);
+  --color-selected: var(--color-primary-background-active);
+  --color-line: var(--color-primary-alpha-900);
+  --color-line-strong: var(--color-primary-alpha-700);
+  --color-focus-ring: 0 0 0 3px var(--color-primary-alpha-700);
+
+  /* ---- 语义状态色（L2）----
+     真正的值由 common/theme/utils.js 的 createStateColors(isDark) 按主题算出来并注入，
+     这里只是**首帧兜底**：index.html 在绘制前就注入了主题，正常永远用不上这一组。
+
+     兜底只能写浅色那一套 —— 静态 CSS 里没有「当前主题是不是暗的」这个信息。
+     需要在暗色里也正确的组件，必须消费 var(--color-danger-fg) 而不是 @red-400：
+     less 变量是编译期常量，写死就失去了跟随主题的能力。 */
+  --color-danger-fg: #B3392B;
+  --color-danger-bg: rgba(179, 57, 43, 0.12);
+  --color-danger-border: rgba(179, 57, 43, 0.32);
+  --color-danger-solid: #B3392B;
+  --color-danger-on-solid: rgb(255, 255, 255);
+  --color-warning-fg: #8A6100;
+  --color-warning-bg: rgba(138, 97, 0, 0.12);
+  --color-warning-border: rgba(138, 97, 0, 0.32);
+  --color-warning-solid: #8A6100;
+
+  /* ---- 按钮禁用态（L2）----
+     同上：真值由 createButtonDisabledColors(isDark) 按主题算出并注入，
+     这里是浅色首帧兜底（亮 4.3:1 / 暗 3.5:1，见 utils.js 注释）。 */
+  --color-button-font-disabled: rgb(107, 110, 115);
+  --color-button-background-disabled: rgba(28, 31, 36, 0.05);
+  --color-warning-on-solid: rgb(255, 255, 255);
+  --color-success-fg: #1B7A46;
+  --color-success-bg: rgba(27, 122, 70, 0.12);
+  --color-success-border: rgba(27, 122, 70, 0.32);
+  --color-success-solid: #1B7A46;
+  --color-success-on-solid: rgb(255, 255, 255);
+  --color-info-fg: #1F63C4;
+  --color-info-bg: rgba(31, 99, 196, 0.12);
+  --color-info-border: rgba(31, 99, 196, 0.32);
+  --color-info-solid: #1F63C4;
+  --color-info-on-solid: rgb(255, 255, 255);
+
+  /* 窗口键三圆点（P11）：语义固定、不随主题变 —— 红关黄缩绿放的约定比主题一致性更重要。
+     明暗两套主题都用同一组值，压在顶栏（浅灰或近黑）上都够醒目。 */
+  --color-win-min: rgb(240, 185, 74);
+  --color-win-max: rgb(63, 193, 104);
+  --color-win-close: rgb(239, 91, 91);
+  --color-win-ring: rgba(127, 127, 127, 0.22);
+
+
+  --background-image: none;
+  --background-image-position: center;
+  --background-image-size: cover;
+}
+
+html {
+  font-size: 16px;
+}
+
+.nobreak {
+  white-space: nowrap;
+}
+
+.auto-hidden {
+  .mixin-ellipsis-1();
+}
+
+.center {
+  text-align: center;
+}
+
+.break {
+  word-break: break-all;
+}
+
+.select {
+  user-select: text;
+}
+.no-select {
+  user-select: none;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.25em 0.4em;
+  font-size: .7em;
+  // font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  // vertical-align: baseline;
+  vertical-align: text-top;
+  // border-radius: 2px;
+
+  // &.badge-light {
+  //   background-color: #f8f9fa;
+  // }
+  // &.badge-secondary {
+  //   color: #fff;
+  //   background-color: #6c757d;
+  // }
+  // &.badge-info {
+  //   color: #fff;
+  //   background-color: #4baed5;
+  // }
+  // &.badge-warning {
+  //   color: #fff;
+  //   background-color: #ffa45a;
+  // }
+  // &.badge-danger {
+  //   color: #fff;
+  //   background-color: #ff705a;
+  // }
+  // &.badge-success {
+  //   color: #fff;
+  //   background-color: #32bc63;
+  // }
+  &.badge-theme-primary {
+    color: var(--color-badge-primary);
+  }
+  &.badge-theme-secondary {
+    color: var(--color-badge-secondary);
+  }
+  &.badge-theme-tertiary {
+    color: var(--color-badge-tertiary);
+  }
+}
+
+small {
+  font-size: .8em;
+}
+.small {
+  font-size: .9em;
+}
+.tip {
+  color: var(--color-label);
+}
+strong {
+  font-weight: bold;
+}
+
+.underline {
+  text-decoration: underline;
+}
+
+svg {
+  transition: @transition-normal;
+  transition-property: fill;
+}
+
+button, input, textarea, a {
+  color: var(--color-font);
+}
+
+input, textarea {
+  &::placeholder {
+    color: var(--color-font-label);
+  }
+}
+::selection {
+  color: var(--color-primary-dark-500-alpha-200);
+  background: var(--color-primary-light-100-alpha-500);
+}
+
+.hover, a {
+  cursor: pointer;
+  transition: color .2s ease;
+  &:hover {
+    color: var(--color-primary-font-hover);
+  }
+  &:active {
+    color: var(--color-primary-font-active);
+  }
+}
+
+.scroll {
+  overflow: auto;
+  // P10：滚动条从「主色淡条」改成中性描边色（Veriscan 口径 8px、thumb 取描边档）——
+  // 主色淡条在每套彩色主题里都会变成一条彩色竖线，跟内容抢注意力
+  &::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+    background-color: rgba(0, 0, 0, 0);
+  }
+  &::-webkit-scrollbar-track {
+    background-color: transparent;
+    border-radius: @radius-sm;
+  }
+  &::-webkit-scrollbar-thumb {
+    border-radius: @radius-sm;
+    background-color: var(--color-line-strong);
+    background-clip: padding-box;
+    transition: background-color 0.4s ease;
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    border-radius: @radius-sm;
+    background-color: var(--color-font-label);
+    transition: background-color 0.4s ease;
+  }
+}
+
+
+.thead {
+  border-bottom: var(--color-list-header-border-bottom);
+  padding-right: 6px;
+  flex: none;
+
+  .num {
+    .nobreak();
+    .center();
+    color: var(--color-font-label);
+  }
+  // box-shadow: 0 0 2px var(--color-primary-dark-500-alpha-800);
+  // position: relative;
+  // z-index: 2;
+}
+table {
+  width: 100%;
+  border-spacing: 0;
+  border-collapse: collapse;
+  overflow: hidden;
+  color: var(--color-font);
+  th {
+    font-size: var(--den-fs-body);
+    text-align: left;
+    line-height: 38px;
+    padding: 0 6px;
+  }
+}
+
+
+.list {
+  width: 100%;
+  overflow: hidden;
+  color: var(--color-font);
+  flex: auto;
+
+
+  .list-item {
+    height: 100%;
+    display: flex;
+    flex-flow: row nowrap;
+    align-items: center;
+    // border-top: 1px solid rgba(0, 0, 0, 0.12);
+    transition: 0.2s ease;
+    transition-property: background-color, color;
+    // border-bottom: 1px solid @color-theme_2-line;
+    box-sizing: border-box;
+    font-size: var(--den-fs-body);
+
+    &:hover {
+      background-color: var(--color-hover);
+
+      // .list-item-cell-action {
+      //   display: block;
+      // }
+    }
+    &.active {
+      background-color: var(--color-selected);
+    }
+    &.selected {
+      background-color: var(--color-hover);
+    }
+    &.disabled {
+      opacity: .5;
+    }
+    .list-item-cell {
+      flex: none;
+      padding: 0 6px;
+      position: relative;
+      // transition:  0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      line-height: 16px;
+      vertical-align: middle;
+      box-sizing: border-box;
+      .mixin-ellipsis-1();
+
+      &.auto {
+        flex: auto;
+      }
+
+      &.num, .num {
+        .nobreak();
+        .center();
+        padding-left: 3px;
+        padding-right: 3px;
+        font-size: var(--den-fs-num);
+        color: var(--color-font-label);
+      }
+
+      &.name {
+        display: flex;
+        flex-flow: row nowrap;
+        overflow: hidden;
+        white-space: initial;
+        text-overflow: initial;
+        align-items: center;
+
+        >.name {
+          .mixin-ellipsis-1();
+        }
+      }
+      .badge {
+        margin-left: 3px;
+        opacity: .85;
+      }
+    }
+
+    // .list-item-cell-action {
+    //   white-space: nowrap;
+    //   display: none;
+    //   flex: auto;
+    //   text-align: right;
+    //   // position: absolute;
+    //   // right: 5px;
+    //   // top: -2px;
+    //   // opacity: 0;
+    //   // transition: opacity .1s ease;
+    // }
+  }
+}
+
+.copying {
+  .no-select {
+    display: none !important;
+  }
+}
+
+.gap-left {
+  + .gap-left {
+    margin-left: 20px;
+  }
+}
+.gap-top {
+  &.top {
+    margin-top: 25px;
+  }
+
+  + .gap-top {
+    margin-top: 10px;
+  }
+}
+
+.color-picker {
+  border-radius: @radius-control !important;
+}
+
+.list-active-enter-active,
+.list-active-leave-active {
+  transition: .13s ease;
+  transition-property: width, opacity;
+}
+
+.list-active-enter-from,
+.list-active-leave-to {
+  width: 0.25em !important;
+  opacity: 0;
+}
+
+.play-active-enter-active,
+.play-active-leave-active {
+  transition: .13s ease;
+  transition-property: transform, opacity;
+}
+
+.play-active-enter-from,
+.play-active-leave-to {
+  transform: scale(0.3);
+  opacity: 0;
+}

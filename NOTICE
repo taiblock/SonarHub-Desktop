@@ -1,0 +1,35 @@
+LX Music Desktop
+Copyright (c) lyswhut and contributors
+Licensed under the Apache License, Version 2.0
+
+This distribution contains modifications made by the lx-optimize project.
+
+Modifications (2026-11-21, see lx-optimize/design/ADR-001-配色系统.md):
+  - src/common/theme/createThemes.js : added built-in theme `azure`; changed the
+    dark theme `black` primary from grey to blue and its navigation colour source;
+    unified `--color-nav-font` selection by light/dark.
+  - src/common/theme/index.json      : regenerated via `npm run build:theme`.
+  - src/renderer/assets/styles/index.less : raised `--color-font-label` from
+    `--color-450` to `--color-650` for WCAG AA contrast.
+  - src/lang/{zh-cn,zh-tw,en-us,ko-kr}.json : added `theme_azure` label.
+
+Modified files carry a `Modified by lx-optimize on 2026-11-21` header comment
+where the file format allows it. No upstream file was removed, and the original
+LICENSE is kept unchanged.
+
+Sonar Hub Windows derivative — 2026-12-12
+This is a separately maintained derivative of lyswhut/lx-music-desktop (2.12.6
+code line). It is not published or endorsed by the upstream project.
+Original copyright, the Apache License 2.0, and applicable notices are retained.
+Upstream origin: https://github.com/lyswhut/lx-music-desktop
+Today's modifications: original branded Windows and application icons; source
+import UI, direct HTTPS checks and local script import; opt-in repository
+catalog; streamlined settings; toolbar sizing, built-in theme names/removal
+and sidebar order; portable startup and protocol isolation. See
+docs/音枢桌面版-改版说明.md. Referenced third-party content is not licensed by
+this NOTICE. No fees or donations are requested by this distribution.
+
+Sonar Hub public Windows source, 2026-12-12: see docs/CHANGES.md.
+The preceding notices are historical. The public copy excludes legacy media,
+old source adapters, machine-specific settings, and installers. No sponsorship
+or endorsement by any upstream author or music service is implied.

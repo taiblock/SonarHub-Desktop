@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Original Sonar Hub mark, 2026-12-12. -->
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#14243E"/>
+  <circle cx="32" cy="32" r="19" fill="none" stroke="#284E67" stroke-width="2.5"/>
+  <circle cx="32" cy="32" r="14" fill="none" stroke="#3A7183" stroke-width="1.5"/>
+  <path d="M14.4 24.9A19 19 0 0 1 36 13.4M49.6 39.1A19 19 0 0 1 29.4 50.8" fill="none" stroke="#A2E5DB" stroke-width="2.5" stroke-linecap="round"/>
+  <rect x="22" y="26" width="5" height="12" rx="2.5" fill="#99E5D6"/>
+  <rect x="29.5" y="20.5" width="5" height="23" rx="2.5" fill="#77E3CB"/>
+  <rect x="37" y="26" width="5" height="12" rx="2.5" fill="#99E5D6"/>
+</svg>

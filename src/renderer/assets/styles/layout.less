@@ -1,0 +1,85 @@
+// Modified by Sonar Hub contributors, 2026-12-12. See NOTICE.
+@import './variables.less';
+
+
+/*自动隐藏文字*/
+.mixin-ellipsis-1() {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+.mixin-ellipsis(@n: 1) {
+	display: -webkit-box;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	word-wrap: break-word;
+	word-break: break-all;
+	white-space: normal !important;
+	-webkit-line-clamp: @n;
+	-webkit-box-orient: vertical;
+}
+.mixin-ellipsis-2() {
+	display: -webkit-box;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	word-wrap: break-word;
+	word-break: break-all;
+	white-space: normal !important;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+}
+
+.mixin-after() {
+  display: block;
+  position: absolute;
+  content: '';
+}
+
+/* ===== P53 · 弹窗与二级界面通用度量 =====
+   改造前 23 个弹窗各写各的：内边距 15 / 10 / 0、标题 13 / 14 / 15 / 16px、
+   按钮高 28 / 30 / 36px、圆角 6 / 8px。同一屏里出现三种字号和两种按钮高度，
+   与主界面（控件 26~28、正文 12~13）对不上。这一组 mixin 把所有弹窗收敛到一套数：
+   标题 13/600、内边距 12×14、按钮 28 高 12 号字、行距 8。
+   颜色一律走语义变量（--color-canvas / --color-panel / --color-line），换主题自动跟。 */
+.mixin-dialog-body() {
+  padding: 12px 14px 14px;
+}
+
+.mixin-dialog-title() {
+  margin: 0;
+  color: var(--color-font);
+  font-size: var(--den-fs-body);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.mixin-dialog-footer() {
+  display: flex;
+  flex-flow: row nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 12px;
+}
+
+.mixin-dialog-btn() {
+  height: 28px;
+  padding: 0 14px;
+  border-radius: @radius-rect;
+  font-size: var(--den-fs-body);
+  line-height: 26px;
+}
+
+/* 弹窗内部的输入框 / 选择器：与顶栏搜索框同一套「凹槽」语言
+   （--color-raised 底 + 1px --color-line 描边 + 4px 圆角），
+   不再是主色淡底药丸 —— 彩色主题里那圈底色会把弹窗染成一块。 */
+.mixin-dialog-field() {
+  border: 1px solid var(--color-line);
+  border-radius: @radius-rect;
+  background-color: var(--color-raised);
+  &:hover,
+  &:focus {
+    border-color: var(--color-line-strong);
+    background-color: var(--color-raised);
+  }
+}
