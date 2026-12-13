@@ -1,5 +1,6 @@
 // Modified by Sonar Hub contributors, 2026-12-12. See NOTICE.
 // Modified by lx-optimize on 2026-11-22
+import { activeSourceCache } from './activeSourceCache'
 import { rendererSend, rendererInvoke, rendererOn, rendererOff } from '@common/rendererIpc'
 import { HOTKEY_RENDERER_EVENT_NAME, WIN_MAIN_RENDERER_EVENT_NAME, CMMON_EVENT_NAME } from '@common/ipcNames'
 import { markRaw } from '@common/utils/vueTools'
@@ -84,12 +85,28 @@ export const onDeeplink = (listener: LX.IpcRendererEventListenerParams<string>):
 
 // R2：更新子系统的封装（checkUpdate / onUpdate* / getIgnoreVersion 等）已整体移除。
 
-export const importUserApi = async(fileText: string) => {
-  return rendererInvoke<string, LX.UserApi.ImportUserApi>(WIN_MAIN_RENDERER_EVENT_NAME.import_user_api, fileText)
+// Address-only import cannot receive script text or replace or activate installed entries.
+export const checkPersonalFiles = async(step: 'inspect' | 'commit', input: Record<string, unknown>) => {
+  return rendererInvoke<typeof input, { ok: boolean, code?: string }>('personal-files:' + step, input)
 }
-// 一键更新用：按 id 覆盖脚本，不新增条目
-export const updateUserApi = async(id: string, fileText: string) => {
-  return rendererInvoke<{ id: string, script: string }, LX.UserApi.ImportUserApi & { changed: boolean }>(WIN_MAIN_RENDERER_EVENT_NAME.update_user_api, { id, script: fileText })
+export const cancelPersonalFiles = async(ticket: string) => rendererInvoke<string>('personal-files:cancel', ticket)
+
+// Playback-verified builds require separate single-use approval tied to the exact script and chosen song.
+export const startPersonalAudition = async(input: Record<string, unknown>) => {
+  return rendererInvoke<typeof input, { ok: boolean, proof?: string, expires?: number, ms?: number, code?: string }>('personal-audition:start', input)
+}
+export const autoPersonalAudition = async(step: 'open' | 'test' | 'commit', input: Record<string, unknown>) => {
+  return rendererInvoke<typeof input, { ok: boolean, code?: string }>('personal-audition:auto-' + step, input)
+}
+export const batchPersonalAudition = async(step: 'open' | 'test' | 'finish' | 'import', input: Record<string, unknown>) => {
+  return rendererInvoke<typeof input, { ok: boolean, code?: string }>('personal-audition:batch-' + step, input)
+}
+export const cancelPersonalAudition = async(ticket: string) => rendererInvoke<string>('personal-audition:cancel', ticket)
+export const importUserApi = async(input: Record<string, unknown>) => {
+  return rendererInvoke<typeof input, LX.UserApi.ImportUserApi>(WIN_MAIN_RENDERER_EVENT_NAME.import_user_api, input)
+}
+export const updateUserApi = async(input: Record<string, unknown>) => {
+  return rendererInvoke<typeof input, LX.UserApi.ImportUserApi & { changed: boolean }>(WIN_MAIN_RENDERER_EVENT_NAME.update_user_api, input)
 }
 // 打开系统音效控制面板：nahimic | realtek | dolby | dts | windows
 export const openAudioPanel = async(panel: string): Promise<void> => {
@@ -597,6 +614,8 @@ export const getThemes = async() => {
  * @returns
  */
 export const getMusicUrl = async(musicInfo: LX.Music.MusicInfo, type: LX.Quality): Promise<string> => {
+  const id = window.lxData.appSetting['common.apiSource']
+  if (!id || /^user_api_/.test(id)) return activeSourceCache.get(JSON.stringify([musicInfo.source, musicInfo.id, type]))
   return rendererInvoke<string, string>(WIN_MAIN_RENDERER_EVENT_NAME.get_music_url, `${musicInfo.id}_${type}`)
 }
 
@@ -606,7 +625,13 @@ export const getMusicUrl = async(musicInfo: LX.Music.MusicInfo, type: LX.Quality
  * @param type URL音质
  * @param url 歌曲URL
  */
-export const saveMusicUrl = async(musicInfo: LX.Music.MusicInfo, type: LX.Quality, url: string) => {
+export const saveMusicUrl = async(musicInfo: LX.Music.MusicInfo, type: LX.Quality, url: string, epoch = activeSourceCache.current()) => {
+  const id = window.lxData.appSetting['common.apiSource']
+  if (!id || epoch !== activeSourceCache.current()) return
+  if (/^user_api_/.test(id)) {
+    activeSourceCache.save(JSON.stringify([musicInfo.source, musicInfo.id, type]), url, epoch)
+    return
+  }
   await rendererInvoke<LX.Music.MusicUrlInfo>(WIN_MAIN_RENDERER_EVENT_NAME.save_music_url, {
     id: `${musicInfo.id}_${type}`,
     url,
@@ -616,6 +641,7 @@ export const saveMusicUrl = async(musicInfo: LX.Music.MusicInfo, type: LX.Qualit
  * 清理所有缓存的歌曲URL
  */
 export const clearMusicUrl = async() => {
+  activeSourceCache.clear()
   await rendererInvoke(WIN_MAIN_RENDERER_EVENT_NAME.clear_music_url)
 }
 

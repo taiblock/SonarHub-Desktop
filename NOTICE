@@ -33,3 +33,9 @@ Sonar Hub public Windows source, 2026-12-12: see docs/CHANGES.md.
 The preceding notices are historical. The public copy excludes legacy media,
 old source adapters, machine-specific settings, and installers. No sponsorship
 or endorsement by any upstream author or music service is implied.
+
+Sonar Hub public Windows derivative, 2026-12-13 (v2.12.6-sonar.2).
+Source management, opt-in repository checks, file-only import, separate
+audition confirmation, playback and artwork request scheduling, and tests
+were updated by Sonar Hub contributors. See docs/CHANGES.md for attribution.
+No saved repositories, executable source packs, or user profiles are provided.

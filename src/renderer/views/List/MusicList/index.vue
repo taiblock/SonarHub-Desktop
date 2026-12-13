@@ -43,7 +43,7 @@
             </transition>
           </div>
           <div class="list-item-cell auto name" :aria-label="item.name">
-            <common-music-cover :music-info="item" :playing="playerInfo.isPlayList && playerInfo.playIndex === index" :animated="isPlay" />
+            <common-music-cover :music-info="item" :playing="playerInfo.isPlayList && playerInfo.playIndex === index" :animated="isPlay" :playable="assertApiSupport(item.source)" @play="handleListBtnClick({ action: 'play', index })" />
             <span class="select name">{{ item.name }}</span>
             <span v-if="isShowSource" class="no-select label-source">{{ item.source }}</span>
           </div>
@@ -76,7 +76,7 @@
             </transition>
           </div>
           <div class="list-item-cell auto name">
-            <common-music-cover :music-info="item" :playing="playerInfo.isPlayList && playerInfo.playIndex === index" :animated="isPlay" />
+            <common-music-cover :music-info="item" :playing="playerInfo.isPlayList && playerInfo.playIndex === index" :animated="isPlay" :playable="assertApiSupport(item.source)" @play="handleListBtnClick({ action: 'play', index })" />
             <span class="select name" :aria-label="item.name">{{ item.name }}</span>
             <span v-if="isShowSource" class="no-select label-source">{{ item.source }}</span>
           </div>

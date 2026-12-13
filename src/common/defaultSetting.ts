@@ -31,6 +31,9 @@ const defaultSetting: LX.AppSetting = {
   'common.playBarProgressStyle': 'mini',
   'common.playBarPlayBtnsPosition': 'right',
   'common.iconStyle': 'note',
+  'common.sourceRepos': '',
+  'common.sourceRepoAuto': false,
+  'common.sourceInstallOrigins': '',
   'common.transparentWindow': !isMac,
   // R2：tryAutoUpdate（零消费）/ showChangeLog（更新日志弹窗）/ startupAutoPlay
   // （启动自动出声）三个设置已随更新子系统与静默播放一起移除。
@@ -62,6 +65,7 @@ const defaultSetting: LX.AppSetting = {
   'player.waitPlayEndStop': true,
   'player.waitPlayEndStopTime': '',
   'player.autoSkipOnError': true,
+  'player.hoverPreload': false,
   'player.isAutoCleanPlayedList': false,
   'player.soundEffect.convolution.fileName': '',
   'player.soundEffect.convolution.mainGain': 10,

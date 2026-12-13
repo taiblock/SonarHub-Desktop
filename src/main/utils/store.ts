@@ -58,8 +58,12 @@ class Store {
   }
 
   set(key: string, value: any) {
-    this.store[key] = value
-    this.writeFile()
+    const previous = this.store
+    this.store = { ...previous, [key]: value }
+    try { this.writeFile() } catch (error) {
+      this.store = previous
+      throw error
+    }
   }
 
   override(value: Record<string, any>) {

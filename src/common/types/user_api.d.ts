@@ -20,6 +20,8 @@ declare namespace LX {
       description: string
       script: string
       allowShowUpdateAlert: boolean
+      /** Only the private desktop catalog can write this verified local binding. */
+      personalOrigin?: { key: string, sha: string, playbackPending?: true }
       author?: string
       homepage?: string
       version?: string

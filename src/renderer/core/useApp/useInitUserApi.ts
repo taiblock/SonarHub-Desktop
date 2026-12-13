@@ -24,10 +24,9 @@ export default () => {
 
   const rUserApiStatus = onUserApiStatus(({ params: { status, message, apiInfo } }) => {
     // console.log({ status, message, apiInfo })
+    if (!apiInfo || apiInfo.id !== appSetting['common.apiSource']) return
     userApi.status = status
     userApi.message = message
-
-    if (!apiInfo || apiInfo.id !== appSetting['common.apiSource']) return
     if (status) {
       if (apiInfo.sources) {
         let apis: any = {}
@@ -59,7 +58,6 @@ export default () => {
                       // console.log(res)
                       return { type, url: res.data.url }
                     }).catch(async err => {
-                      console.log(err.message)
                       return Promise.reject(err)
                     }),
                   }
@@ -87,7 +85,6 @@ export default () => {
                       // console.log(res)
                       return res.data
                     }).catch(async err => {
-                      console.log(err.message)
                       return Promise.reject(err)
                     }),
                   }
@@ -115,7 +112,6 @@ export default () => {
                       // console.log(res)
                       return res.data
                     }).catch(async err => {
-                      console.log(err.message)
                       return Promise.reject(err)
                     }),
                   }

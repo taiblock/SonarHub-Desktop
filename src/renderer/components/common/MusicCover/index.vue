@@ -20,125 +20,80 @@
     <span v-if="playing" :class="[$style.playing, { [$style.paused]: !animated }]" aria-hidden="true">
       <i /><i /><i />
     </span>
+    <button
+      v-if="playable" type="button" data-cover-play :class="$style.playButton"
+      :aria-label="$t('list__play') + ' · ' + musicInfo.name" :title="$t('list__play') + ' · ' + musicInfo.name"
+      @pointerenter="$event.pointerType === 'mouse' && coverWarmup.enter(musicInfo)" @pointerleave="coverWarmup.leave(musicInfo)"
+      @click.stop="play" @dblclick.stop @keydown.enter.stop @keydown.space.stop @keyup.space.stop
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M6 4.8a1.2 1.2 0 0 1 1.8-1l12.1 7.1a1.3 1.3 0 0 1 0 2.2L7.8 20.2a1.2 1.2 0 0 1-1.8-1Z" fill="currentColor" />
+      </svg>
+    </button>
   </span>
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from '@common/utils/vueTools'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from '@common/utils/vueTools'
 import { getPicPath } from '@renderer/core/music'
+import { activeSourceCache } from '@renderer/utils/activeSourceCache'
+import { appSetting } from '@renderer/store/setting'
+import { coverQueue } from './coverQueue'
+import { coverWarmup } from './hover'
 
 const props = withDefaults(defineProps<{
   musicInfo: LX.Music.MusicInfo
   playing?: boolean
   animated?: boolean
+  playable?: boolean
 }>(), {
   playing: false,
   animated: true,
+  playable: true,
 })
-
-// 模块级共享：虚拟列表的每一行都是独立组件实例，放在 setup 里等于没有缓存。
-// 同 id 的请求合并为同一个 Promise；滚动回来/多行同歌都不会重复打详情接口。
-const picCache = new Map<string, string>()
-const failedCache = new Set<string>()
-const inflight = new Map<string, Promise<string>>()
-const MAX_CACHE = 500
-
-// 全局并发闸门：封面补图走各音源详情接口，不能滚动时几十行一起打。
-let activeRequests = 0
-const waiters: Array<() => void> = []
-const acquire = async() => {
-  if (activeRequests < 3) {
-    activeRequests++
-    return
-  }
-  await new Promise<void>(resolve => waiters.push(resolve))
-  activeRequests++
+const emit = defineEmits<(event: 'play') => void>()
+const play = (event: Event) => {
+  // A normal double-click on the cover is one play command, not two restarts.
+  if (event instanceof MouseEvent && event.detail >= 2) return
+  coverWarmup.claim(props.musicInfo)
+  emit('play')
 }
-const release = () => {
-  activeRequests--
-  const next = waiters.shift()
-  if (next) next()
-}
-const rememberPic = (id: string, pic: string) => {
-  picCache.set(id, pic)
-  // 有界 LRU：长时间浏览歌单不能让封面 URL 无限堆积
-  if (picCache.size > MAX_CACHE) {
-    const oldest = picCache.keys().next().value
-    if (oldest) picCache.delete(oldest)
-  }
-}
-const requestPic = async(musicInfo: LX.Music.MusicInfo) => {
-  const cached = picCache.get(musicInfo.id)
-  if (cached) return Promise.resolve(cached)
-  const pending = inflight.get(musicInfo.id)
-  if (pending) return pending
-  const task = (async() => {
-    await acquire()
-    try {
-      const pic = await getPicPath({ musicInfo, isRefresh: false })
-      if (pic) rememberPic(musicInfo.id, pic)
-      else failedCache.add(musicInfo.id)
-      return pic
-    } catch (err) {
-      failedCache.add(musicInfo.id)
-      throw err
-    } finally {
-      release()
-    }
-  })()
-  inflight.set(musicInfo.id, task)
-  void task.finally(() => inflight.delete(musicInfo.id)).catch(() => {})
-  return task
-}
-
 const domEl = ref<HTMLElement | null>(null)
-const initialPic = () => props.musicInfo.meta?.picUrl ?? picCache.get(props.musicInfo.id) ?? ''
+const coverKey = computed(() => JSON.stringify([
+  appSetting['common.apiSource'], activeSourceCache.current(), props.musicInfo.source, props.musicInfo.id,
+]))
+const initialPic = () => (props.musicInfo.meta?.picUrl ?? '') || (coverQueue.read(coverKey.value) ?? '')
 const url = ref<string>(initialPic())
-const failed = ref(false)
 let observer: IntersectionObserver | null = null
-let requested = false
-let disposed = false
-let requestToken = 0
+let pending: AbortController | null = null
+let mounted = false
 
+const cancel = () => {
+  observer?.disconnect()
+  observer = null
+  pending?.abort()
+  pending = null
+}
 const load = async() => {
-  const id = props.musicInfo.id
-  if (requested || failed.value || failedCache.has(id) || url.value) return
-  requested = true
-  const token = ++requestToken
-  const info = props.musicInfo
-  try {
-    const pic = await requestPic(info)
-    // 虚拟列表会复用实例：切歌/卸载后的旧响应不能写到新行上
-    if (disposed || token !== requestToken || props.musicInfo.id !== id) return
-    if (pic) url.value = pic
-    else failed.value = true
-  } catch {
-    if (!disposed && token === requestToken) failed.value = true
-  }
+  const musicInfo = props.musicInfo
+  const key = coverKey.value
+  if (pending != null || url.value || !mounted) return
+  const request = pending = new AbortController()
+  const pic = await coverQueue.request(key, async() => getPicPath({ musicInfo, isRefresh: false }), request.signal)
+  if (request.signal.aborted || key !== coverKey.value) return
+  if (request === pending) pending = null
+  if (pic) url.value = pic
 }
-
-const handleError = () => {
-  failed.value = true
-  failedCache.add(props.musicInfo.id)
+const handleError = (event: Event) => {
+  if ((event.target as HTMLImageElement)?.getAttribute('src') !== url.value) return
+  coverQueue.fail(coverKey.value)
   url.value = ''
-  picCache.delete(props.musicInfo.id)
 }
-
-watch(() => props.musicInfo.id, () => {
-  requestToken++
+const observe = () => {
+  cancel()
   url.value = initialPic()
-  failed.value = false
-  requested = false
-  // 虚拟列表会复用组件实例：换歌后若已挂载，直接按新 id 补图，不能再等一次 mounted。
-  if (!url.value) void load()
-})
-
-onMounted(() => {
-  if (url.value) return
-  if (typeof IntersectionObserver === 'undefined') {
-    void load()
-    return
-  }
+  if (url.value || !mounted) return
+  if (typeof IntersectionObserver === 'undefined') { void load(); return }
   observer = new IntersectionObserver(entries => {
     if (!entries.some(entry => entry.isIntersecting)) return
     observer?.disconnect()
@@ -146,14 +101,11 @@ onMounted(() => {
     void load()
   }, { rootMargin: '120px 0px' })
   if (domEl.value) observer.observe(domEl.value)
-})
-
-onBeforeUnmount(() => {
-  disposed = true
-  requestToken++
-  observer?.disconnect()
-  observer = null
-})
+}
+watch([coverKey, () => props.musicInfo.meta?.picUrl], observe)
+onMounted(() => { mounted = true; observe() })
+watch(() => props.musicInfo, (_, previous) => { coverWarmup.leave(previous) })
+onBeforeUnmount(() => { mounted = false; cancel(); coverWarmup.leave(props.musicInfo) })
 </script>
 
 <style lang="less" module>
@@ -180,6 +132,23 @@ onBeforeUnmount(() => {
     object-fit: cover;
   }
 }
+
+.playButton {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: inherit;
+  padding: 0;
+  background: rgba(0, 0, 0, .58);
+  color: white;
+  cursor: pointer;
+  opacity: 0;
+}
+.cover:hover .playButton, .playButton:focus-visible { opacity: 1; }
+.playButton:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+.cover:hover .playing, .cover:focus-within .playing { visibility: hidden; }
 
 /* 当前播放：封面压暗 + 三根跳动的均衡器条。静态时也保持三根高度，
    避免「正在播放但暂停」时变成无信息的空白。 */

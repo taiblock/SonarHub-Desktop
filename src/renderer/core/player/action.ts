@@ -1,3 +1,5 @@
+// Modified by Sonar Hub contributors, 2026-12-13. See NOTICE.
+import { activeSourceCache } from '@renderer/utils/activeSourceCache'
 import { isEmpty, setPause, setPlay, setResource, setStop } from '@renderer/plugins/player'
 import { isPlay, playedList, playInfo, playMusicInfo, tempPlayList, musicInfo as _musicInfo } from '@renderer/store/player/state'
 import {
@@ -25,7 +27,7 @@ import { addDislikeInfo } from '@renderer/core/dislikeList'
 let gettingUrlId = ''
 const createGettingUrlId = (musicInfo: LX.Music.MusicInfo | LX.Download.ListItem) => {
   const tInfo = 'progress' in musicInfo ? musicInfo.metadata.musicInfo.meta.toggleMusicInfo : musicInfo.meta.toggleMusicInfo
-  return `${musicInfo.id}_${tInfo?.id ?? ''}`
+  return JSON.stringify([musicInfo.id, tInfo?.id, appSetting['player.playQuality'], activeSourceCache.current()])
 }
 const createDelayNextTimeout = (delay: number) => {
   let timeout: NodeJS.Timeout | null
@@ -55,94 +57,81 @@ const createDelayNextTimeout = (delay: number) => {
 const { addDelayNextTimeout, clearDelayNextTimeout } = createDelayNextTimeout(5000)
 const { addDelayNextTimeout: addLoadTimeout, clearDelayNextTimeout: clearLoadTimeout } = createDelayNextTimeout(100000)
 
-/**
- * 检查音乐信息是否已更改
- */
-const diffCurrentMusicInfo = (curMusicInfo: LX.Music.MusicInfo | LX.Download.ListItem): boolean => {
-  // return curMusicInfo !== playMusicInfo.musicInfo || isPlay.value
-  return gettingUrlId != createGettingUrlId(curMusicInfo) || curMusicInfo.id != playMusicInfo.musicInfo?.id || isPlay.value
-}
-
+let playbackTicket = 0
 let cancelDelayRetry: (() => void) | null = null
-const delayRetry = async(musicInfo: LX.Music.MusicInfo | LX.Download.ListItem, isRefresh = false): Promise<string | null> => {
-  // if (cancelDelayRetry) cancelDelayRetry()
-  return new Promise<string | null>((resolve, reject) => {
-    const time = getRandom(2, 6)
-    setAllStatus(window.i18n.t('player__getting_url_delay_retry', { time }))
-    const tiemout = setTimeout(() => {
-      getMusicPlayUrl(musicInfo, isRefresh, true).then((result) => {
-        cancelDelayRetry = null
-        resolve(result)
-      }).catch(async(err: any) => {
-        cancelDelayRetry = null
-        reject(err)
-      })
-    }, time * 1000)
-    cancelDelayRetry = () => {
-      clearTimeout(tiemout)
-      cancelDelayRetry = null
-      resolve(null)
-    }
-  })
+const cancelPendingPlayback = () => {
+  playbackTicket++
+  gettingUrlId = ''
+  cancelDelayRetry?.()
+  clearLoadTimeout()
+  clearDelayNextTimeout()
 }
-const getMusicPlayUrl = async(musicInfo: LX.Music.MusicInfo | LX.Download.ListItem, isRefresh = false, isRetryed = false): Promise<string | null> => {
-  // this.musicInfo.url = await getMusicPlayUrl(targetSong, type)
-  setAllStatus(window.i18n.t('player__getting_url'))
-  if (appSetting['player.autoSkipOnError']) addLoadTimeout()
 
-  // const type = getPlayType(appSetting['player.highQuality'], musicInfo)
-  let toggleMusicInfo = ('progress' in musicInfo ? musicInfo.metadata.musicInfo : musicInfo).meta.toggleMusicInfo
+const delayRetry = async(): Promise<boolean> => new Promise(resolve => {
+  const time = getRandom(2, 6)
+  setAllStatus(window.i18n.t('player__getting_url_delay_retry', { time }))
+  const timer = setTimeout(() => {
+    cancelDelayRetry = null
+    resolve(true)
+  }, time * 1000)
+  cancelDelayRetry = () => {
+    clearTimeout(timer)
+    cancelDelayRetry = null
+    resolve(false)
+  }
+})
 
-  return (toggleMusicInfo ? getMusicUrl({
-    musicInfo: toggleMusicInfo,
-    isRefresh,
-    allowToggleSource: false,
-  }) : Promise.reject(new Error('not found'))).catch(async() => {
+export const setMusicUrl = (musicInfo: LX.Music.MusicInfo | LX.Download.ListItem, isRefresh = false) => {
+  const key = createGettingUrlId(musicInfo)
+  if (gettingUrlId === key && !isRefresh) return
+  cancelPendingPlayback()
+  gettingUrlId = key
+  const ticket = playbackTicket
+  const activation = activeSourceCache.current()
+  const current = () => ticket === playbackTicket && !window.lx.isPlayedStop &&
+    !isPlay.value && activation === activeSourceCache.current() && musicInfo.id === playMusicInfo.musicInfo?.id
+  const toggle = ('progress' in musicInfo ? musicInfo.metadata.musicInfo : musicInfo).meta.toggleMusicInfo
+  const resolve = async() => {
+    if (toggle) {
+      try {
+        return await getMusicUrl({ musicInfo: toggle, isRefresh, allowToggleSource: false })
+      } catch (err: any) {
+        if (!current() || err?.message === 'source changed' || err?.message === requestMsg.cancelRequest) return
+        if (err?.message === requestMsg.tooManyRequests) throw err
+      }
+    }
     return getMusicUrl({
       musicInfo,
       isRefresh,
-      onToggleSource(mInfo) {
-        if (diffCurrentMusicInfo(musicInfo)) return
-        setAllStatus(window.i18n.t('toggle_source_try'))
+      onToggleSource() {
+        if (current()) setAllStatus(window.i18n.t('toggle_source_try'))
       },
     })
-  }).then(url => {
-    if (window.lx.isPlayedStop || diffCurrentMusicInfo(musicInfo)) return null
-
-    return url
-  // eslint-disable-next-line @typescript-eslint/promise-function-async
-  }).catch(err => {
-    // console.log('err', err.message)
-    if (window.lx.isPlayedStop ||
-      diffCurrentMusicInfo(musicInfo) ||
-      err.message == requestMsg.cancelRequest) return null
-
-    if (err.message == requestMsg.tooManyRequests) return delayRetry(musicInfo, isRefresh)
-
-    if (!isRetryed) return getMusicPlayUrl(musicInfo, isRefresh, true)
-
-    throw err
-  })
-}
-
-export const setMusicUrl = (musicInfo: LX.Music.MusicInfo | LX.Download.ListItem, isRefresh?: boolean) => {
-  // if (appSetting['player.autoSkipOnError']) addLoadTimeout()
-  if (!diffCurrentMusicInfo(musicInfo)) return
-  if (cancelDelayRetry) cancelDelayRetry()
-  gettingUrlId = createGettingUrlId(musicInfo)
-  void getMusicPlayUrl(musicInfo, isRefresh).then((url) => {
-    if (!url) return
-    setResource(url)
-  }).catch((err: any) => {
-    console.log(err)
+  }
+  const start = async() => {
+    if (appSetting['player.autoSkipOnError']) addLoadTimeout()
+    for (let attempt = 0; attempt < 2 && current(); attempt++) {
+      setAllStatus(window.i18n.t('player__getting_url'))
+      try {
+        const url = await resolve()
+        if (url && current()) setResource(url)
+        return
+      } catch (err: any) {
+        if (!current() || err?.message === 'source changed' || err?.message === requestMsg.cancelRequest) return
+        if (attempt || err?.message === 'source init failed') throw err
+        if (err?.message === requestMsg.tooManyRequests && !await delayRetry()) return
+      }
+    }
+  }
+  void start().catch((err: any) => {
+    if (!current()) return
     setAllStatus(err.message)
     window.app_event.error()
     if (appSetting['player.autoSkipOnError']) addDelayNextTimeout()
   }).finally(() => {
-    if (musicInfo === playMusicInfo.musicInfo) {
-      gettingUrlId = ''
-      clearLoadTimeout()
-    }
+    if (ticket !== playbackTicket) return
+    gettingUrlId = ''
+    clearLoadTimeout()
   })
 }
 
@@ -594,6 +583,7 @@ export const play = () => {
  * 暂停播放
  */
 export const pause = () => {
+  cancelPendingPlayback()
   setPause()
 }
 
@@ -601,6 +591,7 @@ export const pause = () => {
  * 停止播放
  */
 export const stop = () => {
+  cancelPendingPlayback()
   setStop()
   setTimeout(() => {
     window.app_event.stop()

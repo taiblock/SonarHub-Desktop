@@ -2,12 +2,17 @@
 import { mainOn } from '@common/mainIpc'
 
 import USER_API_RENDERER_EVENT_NAME from './name'
-import { createWindow, getProxy, openDevTools, sendEvent } from '../main'
+import { createWindow, closeWindow, getProxy, openDevTools, sendEvent, isActiveSourceFrame } from '../main'
 import { getUserApis } from '../utils'
 import { sendShowUpdateAlert, sendStatusChange } from '@main/modules/winMain'
 
 let userApi: LX.UserApi.UserApiInfo
-let apiStatus: LX.UserApi.UserApiStatus = { status: true }
+let apiStatus: LX.UserApi.UserApiStatus = { status: false }
+let initTimeout: NodeJS.Timeout | null = null
+function clearInitTimeout() {
+  if (initTimeout) clearTimeout(initTimeout)
+  initTimeout = null
+}
 const requestQueue = new Map()
 const timeouts = new Map<string, NodeJS.Timeout>()
 interface InitParams {
@@ -37,7 +42,8 @@ interface UpdateInfoParams {
 
 export const init = () => {
   const handleInit = ({ params: { status, message, data: apiInfo } }: InitParams) => {
-    // console.log('inited')
+    if (!initTimeout || !userApi || global.lx.appSetting['common.apiSource'] !== userApi.id) return
+    clearInitTimeout()
     // if (!status) {
     //   console.log('init failed:', message)
     //   global.lx_event.userApi.status(status = { status: true, apiInfo: { ...userApi, sources: apiInfo.sources } })
@@ -47,6 +53,7 @@ export const init = () => {
       ? { status: true, apiInfo: { ...userApi, sources: apiInfo.sources } }
       : { status: false, apiInfo: userApi, message }
     sendStatusChange(apiStatus)
+    if (!status) void closeWindow()
   }
   const handleResponse = ({ params: { status, data: { requestKey, result }, message } }: ResponseParams) => {
     const request = requestQueue.get(requestKey)
@@ -73,11 +80,11 @@ export const init = () => {
   const handleGetProxy = () => {
     sendEvent(USER_API_RENDERER_EVENT_NAME.proxyUpdate, getProxy())
   }
-  mainOn(USER_API_RENDERER_EVENT_NAME.init, handleInit)
-  mainOn(USER_API_RENDERER_EVENT_NAME.response, handleResponse)
-  mainOn(USER_API_RENDERER_EVENT_NAME.openDevTools, handleOpenDevTools)
-  mainOn(USER_API_RENDERER_EVENT_NAME.showUpdateAlert, handleShowUpdateAlert)
-  mainOn(USER_API_RENDERER_EVENT_NAME.getProxy, handleGetProxy)
+  mainOn<InitParams['params']>(USER_API_RENDERER_EVENT_NAME.init, arg => { if (isActiveSourceFrame(arg.event)) handleInit(arg) })
+  mainOn<ResponseParams['params']>(USER_API_RENDERER_EVENT_NAME.response, arg => { if (isActiveSourceFrame(arg.event)) handleResponse(arg) })
+  mainOn(USER_API_RENDERER_EVENT_NAME.openDevTools, arg => { if (isActiveSourceFrame(arg.event)) handleOpenDevTools() })
+  mainOn<UpdateInfoParams['params']>(USER_API_RENDERER_EVENT_NAME.showUpdateAlert, arg => { if (isActiveSourceFrame(arg.event)) handleShowUpdateAlert(arg) })
+  mainOn(USER_API_RENDERER_EVENT_NAME.getProxy, arg => { if (isActiveSourceFrame(arg.event)) handleGetProxy() })
 }
 
 export const clearRequestTimeout = (requestKey: string) => {
@@ -86,6 +93,12 @@ export const clearRequestTimeout = (requestKey: string) => {
     clearTimeout(timeout)
     timeouts.delete(requestKey)
   }
+}
+
+export const endSelection = () => {
+  clearInitTimeout()
+  apiStatus = { status: false }
+  for (const key of requestQueue.keys()) cancelRequest(key)
 }
 
 export const loadApi = async(apiId: string) => {
@@ -97,8 +110,19 @@ export const loadApi = async(apiId: string) => {
   const targetApi = getUserApis().find(api => api.id == apiId)
   if (!targetApi) throw new Error('api not found')
   userApi = targetApi
-  console.log('load api', userApi.name)
-  await createWindow(userApi)
+  endSelection()
+  const lease = setTimeout(() => {
+    if (lease !== initTimeout || global.lx.appSetting['common.apiSource'] !== apiId) return
+    clearInitTimeout()
+    apiStatus = { status: false, apiInfo: targetApi, message: '音源初始化超时，请停用后重试。' }
+    sendStatusChange(apiStatus)
+    void closeWindow()
+  }, 15000)
+  initTimeout = lease
+  try { await createWindow(userApi) } catch (err) {
+    if (initTimeout === lease) clearInitTimeout()
+    throw err
+  }
   // if (!userApi) return global.lx_event.userApi.status(status = { status: false, message: 'api script is not found' })
   // if (!global.modules.userApiWindow) {
   //   global.lx_event.userApi.status(status = { status: false, message: 'user api runtime is not defined' })
@@ -121,8 +145,9 @@ export const cancelRequest = (requestKey: string) => {
 }
 
 export const request = async({ requestKey, data }: LX.UserApi.UserApiRequestParams): Promise<any> => await new Promise((resolve, reject) => {
-  if (!userApi) {
-    reject(new Error('user api is not load'))
+  if (!userApi || !apiStatus.status || userApi.id !== global.lx.appSetting['common.apiSource']) {
+    reject(new Error('source unavailable'))
+    return
   }
 
   // const requestKey = `request__${Math.random().toString().substring(2)}`

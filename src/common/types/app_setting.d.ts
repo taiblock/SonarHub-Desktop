@@ -90,6 +90,9 @@ declare global {
        * 启用透明窗口
        */
       'common.transparentWindow': boolean
+      'common.sourceRepos': string
+      'common.sourceRepoAuto': boolean
+      'common.sourceInstallOrigins': string
 
       /**
        * 切歌模式
@@ -326,6 +329,8 @@ declare global {
        * 是否启用音频加载失败时自动切歌
        */
       'player.autoSkipOnError': boolean
+      /** 在暂停时悬停封面预载，额外消耗流量。默认关闭。 */
+      'player.hoverPreload': boolean
 
       /**
        * 点击相同列表内的歌曲切歌时是否清空已播放列表（随机模式下列表内所有歌曲会重新参与随机）

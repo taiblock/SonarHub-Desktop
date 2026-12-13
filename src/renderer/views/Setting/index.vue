@@ -1,4 +1,4 @@
-<!-- Modified by Sonar Hub contributors, 2026-12-12. See NOTICE. -->
+<!-- Modified by Sonar Hub contributors, 2026-12-13. See NOTICE. -->
 <!-- Modified by lx-optimize, 2026-11-21; Sonar Hub contributors, 2026-12-12. See NOTICE. -->
 <template>
   <div :class="$style.page">
@@ -22,6 +22,7 @@
         <!-- P24：宽屏铺满后标题行右侧空出近千像素，正好放设置筛选 ——
              23 张卡片里找一个开关，比在瀑布流里滚着看快得多 -->
         <div :class="$style.filter">
+          <svg :class="$style.searchIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5" /><path d="m15 15 5 5" /></svg>
           <base-input
             class="ignore-esc"
             :class="{ [$style.hasText]: keyword }"
@@ -61,7 +62,7 @@
         <p v-if="matchCount === 0" :class="$style.empty" role="status" data-setting-empty>{{ t('setting_page_search_empty') }}</p>
         <!-- P24：卡片改多列瀑布。多列容器必须比滚动容器矮一层（height:auto），
              否则 Chrome 会拿滚动容器的高度当列高，内容被横向挤成「一屏多列」。 -->
-        <div ref="gridRef" :class="$style.grid">
+        <div ref="gridRef" :class="$style.grid" :data-setting-group="activeGroup.id">
           <section
             v-for="item in activeGroup.items" :key="item.id"
             :data-setting="item.id" :class="$style.card"
@@ -217,9 +218,9 @@ export default {
       void nextTick(() => {
         const body = dom_body_ref.value
         const card = body?.querySelector('[data-setting="' + name + '"]')
-        if (!card || preferredToc !== name || keyword.value) return
+        if (!card || !gridRef.value || preferredToc !== name || keyword.value) return
         // 只滚动内容区，避免 scrollIntoView 把整个设置页的标题与页签一起卷走。
-        const top = card.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop - 10
+        const top = card.getBoundingClientRect().top - gridRef.value.getBoundingClientRect().top
         const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('disableAnimation')
         body.scrollTo({ top: Math.max(0, top), behavior: reduced ? 'auto' : 'smooth' })
       })
@@ -227,8 +228,9 @@ export default {
 
     const syncActiveToc = () => {
       const body = dom_body_ref.value
-      if (!body || keyword.value) return
-      const offset = body.scrollTop - body.getBoundingClientRect().top - 10
+      if (!body || !gridRef.value || keyword.value) return
+      // 缩放后面板内边距可能是小数，目录和点击跳转共用卡片区实际起点。
+      const offset = -gridRef.value.getBoundingClientRect().top
       const anchors = Array.from(body.querySelectorAll('[data-setting]'), card => ({
         id: card.dataset.setting,
         top: card.getBoundingClientRect().top + offset,
@@ -365,7 +367,7 @@ export default {
 .page {
   --set-label-w: 160px;                        /* 左列字段名宽度：最长「正在播放歌词活动位置」11 字 */
   --set-col-gap: 14px;
-  --set-row-pad: calc(var(--den-card-gap) - 5px);   /* 标准档 12 → 7 */
+  --set-control-h: max(var(--den-bar-ctrl-h), calc(var(--den-fs-body) * 1.5 + .375rem));
   --set-card-pad: calc(var(--den-card-pad) - 4px);  /* 标准档 14 → 10 */
   /* P24：卡片间距从 -4 改回原值。单列时 8px 够用，铺成两列后左右也隔着同样的 8px，
      框与框之间分不开，看起来像一张卡被划了几刀 */
@@ -406,7 +408,7 @@ export default {
   display: flex;
   align-items: stretch;
   gap: 18px;
-  height: 38px;
+  height: max(38px, calc(var(--set-control-h) + 12px));
   min-width: 0;
   padding: 0 var(--set-page-pad);
   border-bottom: 1px solid var(--color-line);
@@ -450,13 +452,13 @@ export default {
   cursor: pointer;
   transition: color @transition-fast;
 
-  /* 2px 下划线压在容器的 1px 边线上（-1px），不然中间会隔一道白缝 */
+  /* 保留整条下划线，不让横向滚动容器裁掉最下方 1px。 */
   &::after {
     content: '';
     position: absolute;
     left: 5px;
     right: 5px;
-    bottom: -1px;
+    bottom: 0;
     height: 2px;
     border-radius: 1px;
     background-color: transparent;
@@ -483,7 +485,7 @@ export default {
   display: flex;
   flex-flow: row nowrap;
   gap: 6px;
-  height: 30px;
+  height: calc(var(--set-control-h) + 4px);
   padding: 0 calc(var(--set-page-pad) - 5px);
   overflow-x: auto;
 
@@ -570,7 +572,7 @@ export default {
   position: relative;
   flex: none;
   align-self: center;
-  width: 200px;
+  width: clamp(8rem, 18vw, 15rem);
   margin-left: auto;
 
   input.hasText { padding-right: 28px; }
@@ -579,11 +581,12 @@ export default {
   input {
     box-sizing: border-box;
     width: 100%;
-    height: 26px;
-    padding: 0 10px;
-    border: 1px solid var(--color-line);
+    min-height: 0;
+    height: var(--set-control-h);
+    padding: 0 10px 0 30px;
+    border: 1px solid var(--color-line-strong);
     border-radius: @radius-control;
-    background-color: var(--color-raised);
+    background-color: transparent;
     color: var(--color-font);
     font-size: var(--den-fs-body);
 
@@ -592,10 +595,24 @@ export default {
     }
     &:hover,
     &:focus {
-      background-color: var(--color-raised);
-      border-color: var(--color-line-strong);
+      background-color: transparent;
+      border-color: var(--color-font-label);
     }
   }
+}
+
+.searchIcon {
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--color-font-label);
+  stroke-width: 2;
+  stroke-linecap: round;
+  pointer-events: none;
 }
 
 .empty {
@@ -621,6 +638,80 @@ export default {
 .grid {
   column-width: var(--set-card-min);
   column-gap: var(--set-card-gap);
+
+  /* 音源与音效各自通栏；中间的播放与歌词仍按实际可用宽度排成一至两列。 */
+  &[data-setting-group='play'] {
+    column-count: 2;
+    column-width: max(var(--set-card-min), 31.25rem);
+
+    > .card:has(+ [data-setting='SettingAudio']:not([data-hidden])) {
+      margin-bottom: 0;
+    }
+
+    > [data-setting='SettingSource'] { column-span: all; }
+
+    > [data-setting='SettingAudio'] {
+      column-span: all;
+      margin-top: var(--set-card-gap);
+    }
+
+    /* 播放页按钮、下拉框和字号步进与当前密度档、缩放同步。 */
+    .cardBody {
+      [data-segmented],
+      [data-lyric-size],
+      button[aria-haspopup='listbox'],
+      button[data-source-import-online],
+      button[data-source-import-local],
+      button[data-source-manage],
+      button[data-source-action],
+      button[data-win-audio-preset='flat'] {
+        box-sizing: border-box;
+        min-height: var(--set-control-h);
+        border-radius: @radius-control;
+      }
+
+      [data-segmented] {
+        height: auto;
+        flex-wrap: wrap;
+        vertical-align: middle;
+      }
+
+      [data-segment-option] {
+        flex-grow: 1;
+        height: auto;
+        min-height: calc(var(--set-control-h) - 2px);
+      }
+
+      [data-lyric-size]:not([data-lyric-size='reset']) {
+        width: var(--set-control-h);
+      }
+
+      [data-lyric-preview] {
+        max-width: 48rem;
+        height: clamp(8.25rem, 19cqi, 12rem);
+      }
+
+      // 保持长文案和帮助图标在同一个开关格内。
+      :global(.gap-top) {
+        display: flex;
+        align-items: center;
+        min-width: 0;
+        min-height: var(--set-control-h);
+      }
+
+      :global(.help-icon) { flex: none; }
+
+      button:focus-visible {
+        outline: 2px solid var(--color-primary);
+        outline-offset: -2px;
+      }
+    }
+  }
+
+  /* 只有一张普通卡命中时不能只占屏幕左侧；音效始终独占整行。 */
+  &:not(:has(> .card:not([data-hidden], [data-setting='SettingSource'], [data-setting='SettingAudio']) ~ .card:not([data-hidden], [data-setting='SettingSource'], [data-setting='SettingAudio']))) {
+    column-count: 1;
+  }
 }
 
 .card {
@@ -659,7 +750,8 @@ export default {
 }
 .cardTitle {
   margin: 0;
-  font-size: calc(var(--den-fs-title) + .5px);
+  font-size: var(--den-fs-head);
+  line-height: 1.3;
   font-weight: 600;
   color: var(--color-font);
 }
@@ -742,8 +834,8 @@ export default {
           grid-column: 1;
           grid-row: 1;
           margin: 0;
-          /* 与右列控件首行的文字基线对齐（控件高 26-32，文字居中） */
-          padding-top: 4px;
+          line-height: 1.5;
+          padding-top: max(0px, calc((var(--set-control-h) - 1.5em) / 2));
         }
         /* 一个 dd 里可能有多个控件块（快捷键的本地/全局两组），全部落右列自上而下 */
         > :not(h3) {

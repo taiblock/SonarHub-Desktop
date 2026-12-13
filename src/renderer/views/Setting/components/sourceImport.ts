@@ -1,10 +1,11 @@
 // Modified by Sonar Hub contributors, 2026-12-12. Upstream attribution: NOTICE.
 import { get } from 'node:https'
+import { sourceImportOptions, validateURL } from '../../../../main/modules/userApi/audition/network'
 
 export const MAX_IMPORT_BYTES = 9_000_000
 
 export const parseSourceImportUrl = (value: string) => {
-  const url = new URL(value.trim())
+  const url: URL = validateURL(value.trim())
   if (url.protocol !== 'https:' || url.username || url.password || url.hash) throw new Error('HTTPS_URL')
   return url
 }
@@ -18,7 +19,7 @@ export const getSourceScriptText = (bytes: Buffer) => {
 
 export const downloadSourceScript = async(url: URL, signal: AbortSignal, transport = get): Promise<string> => {
   return new Promise((resolve, reject) => {
-    const req = transport(url, { signal, headers: { Accept: '*/*' } }, response => {
+    const req = transport(url, { ...sourceImportOptions(url.href, signal), headers: { Accept: '*/*' } }, response => {
       if (response.statusCode !== 200) {
         response.destroy()
         reject(Error('HTTP ' + (response.statusCode ?? '?')))

@@ -41,6 +41,7 @@ import { useI18n } from '@renderer/plugins/i18n'
 import { getListMusics, overwriteListFull, overwriteListMusics } from '@renderer/store/list/action'
 import { LIST_IDS } from '@common/constants'
 import { defaultList, loveList, userLists } from '@renderer/store/list/state'
+import { withoutSourceSettings } from './sourceBackup'
 import { appSetting, updateSetting } from '@renderer/store/setting'
 import migrateSetting, { migrateThemeSelection } from '@common/utils/migrateSetting'
 
@@ -121,10 +122,10 @@ export default {
       setting = migrateSetting(setting)
       // P47：原本这里还会强制 `setting['common.isAgreePact'] = false`，让导入后重新弹协议。
       // 协议弹窗已移除，这个键也不再有任何消费者，改写它只会白白污染用户备份。
-      updateSetting(setting)
+      updateSetting(withoutSourceSettings(setting))
     }
     const importNewSettingData = (setting) => {
-      updateSetting(migrateThemeSelection(setting))
+      updateSetting(withoutSourceSettings(migrateThemeSelection(setting)))
     }
 
 
@@ -174,7 +175,7 @@ export default {
     const exportAllData = async(path) => {
       let allData = {
         type: 'allData_v2',
-        setting: { ...appSetting },
+        setting: withoutSourceSettings(appSetting),
         playList: await getAllLists(),
       }
       void window.lx.worker.main.saveLxConfigFile(path, allData)
@@ -192,7 +193,7 @@ export default {
     const exportSetting = (path) => {
       const data = {
         type: 'setting_v2',
-        data: { ...appSetting },
+        data: withoutSourceSettings(appSetting),
       }
       void window.lx.worker.main.saveLxConfigFile(path, data)
     }

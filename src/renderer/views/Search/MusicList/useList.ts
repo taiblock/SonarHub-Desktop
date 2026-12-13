@@ -1,3 +1,4 @@
+// Modified by Sonar Hub contributors, 2026-12-13. See NOTICE.
 import { LIST_IDS } from '@common/constants'
 import { ref } from '@common/utils/vueTools'
 import { playList } from '@renderer/core/player/action'
@@ -36,15 +37,11 @@ export default () => {
   }
 
   const handlePlayList = async(index: number) => {
-    let targetSong = listInfo.value.list[index]
-
-    if (!assertApiSupport(targetSong.source)) return
-
-    const defaultListMusics = await getListMusics(LIST_IDS.DEFAULT)
-
+    const targetSong = listInfo.value.list[index]
+    if (!targetSong || !assertApiSupport(targetSong.source)) return
     await addListMusics(LIST_IDS.DEFAULT, [targetSong])
-
-    let targetIndex = defaultListMusics.findIndex(s => s.id === targetSong.id)
+    const defaultListMusics = await getListMusics(LIST_IDS.DEFAULT)
+    const targetIndex = defaultListMusics.findIndex(s => s.id === targetSong.id)
     if (targetIndex > -1) playList(LIST_IDS.DEFAULT, targetIndex)
   }
 

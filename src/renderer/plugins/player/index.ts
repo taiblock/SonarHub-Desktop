@@ -1,3 +1,4 @@
+// Modified by Sonar Hub contributors, 2026-12-13. See NOTICE.
 // Modified by Sonar Hub contributors, 2026-12-12. See NOTICE.
 // Modified by 音枢 Sonar Hub on 2026-11-24
 import {
@@ -32,6 +33,7 @@ interface HTMLAudioElementChrome extends HTMLAudioElement {
   setSinkId: (id: string) => Promise<void>
 }
 let audio: HTMLAudioElementChrome | null = null
+let pendingStart = false
 let audioContext: AudioContext
 let mediaSource: MediaElementAudioSourceNode
 let analyser: AnalyserNode
@@ -84,7 +86,14 @@ export const createAudio = () => {
   if (audio) return
   audio = new window.Audio() as HTMLAudioElementChrome
   audio.controls = false
-  audio.autoplay = true
+  // Let the first decodable frames start the user-requested track. Native autoplay
+  // can otherwise wait for canplaythrough even after canplay, especially on a warm URL.
+  audio.autoplay = false
+  audio.addEventListener('canplay', () => {
+    if (!pendingStart || !audio?.src || audio.readyState < 3) return
+    pendingStart = false
+    if (!window.lx.isPlayedStop && audio.paused) setPlay()
+  })
   audio.preload = 'auto'
   audio.crossOrigin = 'anonymous'
   // 调试桥：音频元素不在 DOM 里（new Audio()），探针拿不到它就没法验证逐字时间轴与音效链。
@@ -650,10 +659,13 @@ export const setPitchShifter = (val: number) => {
 export const hasInitedAdvancedAudioFeatures = (): boolean => audioContext != null
 
 export const setResource = (src: string) => {
-  if (audio) audio.src = src
+  if (!audio) return
+  pendingStart = Boolean(src)
+  audio.src = src
 }
 
 export const setPlay = () => {
+  pendingStart = false
   // Chrome 在 src 被换掉（切歌 setResource）时会中断上一条 play() 请求并 reject 一个
   // AbortError（"The play() request was interrupted by a new load request"，见 goo.gl/iDlk2j）。
   // 这是预期竞态而非故障：不 catch 会以 unhandled rejection 冒到 webpack 错误覆盖层，
@@ -662,10 +674,12 @@ export const setPlay = () => {
 }
 
 export const setPause = () => {
+  pendingStart = false
   audio?.pause()
 }
 
 export const setStop = () => {
+  pendingStart = false
   if (audio) {
     audio.src = ''
     audio.removeAttribute('src')

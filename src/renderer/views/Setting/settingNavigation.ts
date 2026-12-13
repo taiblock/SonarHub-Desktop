@@ -1,4 +1,4 @@
-// Sonar Hub contributors, 2026-12-12. See NOTICE.
+// Sonar Hub contributors, 2026-12-13. See NOTICE.
 interface SettingAnchor {
   id: string
   top: number
@@ -11,6 +11,8 @@ export const currentSetting = (anchors: SettingAnchor[], scrollTop: number, maxS
   for (const { id, top } of anchors) {
     // Fractional CSS pixels are common with Windows display scaling.
     const target = Math.max(0, Math.min(top, maxScroll))
+    // Use the same two-pixel tolerance for a clicked anchor and the clamped bottom row.
+    if (id === preferred && Math.abs(target - scrollTop) <= 2) return id
     if (target > scrollTop + 2) continue
     if (target > best + 1 || (id === preferred && Math.abs(target - best) <= 1)) {
       current = id

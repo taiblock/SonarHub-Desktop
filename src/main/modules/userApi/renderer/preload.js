@@ -70,7 +70,7 @@ const handleRequest = (context, { requestKey, data }) => {
   // console.log(data)
   if (!events.request) return sendMessage(USER_API_RENDERER_EVENT_NAME.response, { requestKey }, false, 'Request event is not defined')
   try {
-    events.request.call(context, { source: data.source, action: data.action, info: data.info }).then(response => {
+    Promise.resolve(events.request.call(context, { source: data.source, action: data.action, info: data.info })).then(response => {
       let sendData = {
         requestKey,
       }

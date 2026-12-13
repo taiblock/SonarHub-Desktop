@@ -1,3 +1,5 @@
+// Modified by Sonar Hub contributors, 2026-12-13. See NOTICE.
+import { activeSourceCache } from '@renderer/utils/activeSourceCache'
 import { qualityList } from '@renderer/store'
 import { assertApiSupport } from '@renderer/store/utils'
 import musicSdk from '@renderer/utils/musicSdk'
@@ -306,7 +308,9 @@ export const handleGetOnlineMusicUrl = async({ musicInfo, quality, onToggleSourc
 
   let reqPromise
   try {
-    reqPromise = musicSdk[musicInfo.source].getMusicUrl(toOldMusicInfo(musicInfo), targetQuality).promise
+    const key = JSON.stringify([musicInfo.source, musicInfo.id, targetQuality])
+    reqPromise = activeSourceCache.resolveUrl(key, isRefresh, () =>
+      musicSdk[musicInfo.source].getMusicUrl(toOldMusicInfo(musicInfo), targetQuality).promise)
   } catch (err: any) {
     reqPromise = Promise.reject(err)
   }
@@ -314,7 +318,7 @@ export const handleGetOnlineMusicUrl = async({ musicInfo, quality, onToggleSourc
     return { musicInfo, url, quality: type, isFromCache: false }
   }).catch(async(err: any) => {
     console.log(err)
-    if (!allowToggleSource || err.message == requestMsg.tooManyRequests) throw err
+    if (!allowToggleSource || err.message === 'source changed' || err.message == requestMsg.tooManyRequests) throw err
     onToggleSource()
     // eslint-disable-next-line @typescript-eslint/promise-function-async
     return getOtherSource(musicInfo).then(otherSource => {

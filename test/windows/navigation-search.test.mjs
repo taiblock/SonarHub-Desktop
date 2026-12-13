@@ -1,4 +1,4 @@
-// Sonar Hub contributors, 2026-12-12. See NOTICE.
+// Sonar Hub contributors, 2026-12-13. See NOTICE.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { setTimeout as wait } from 'node:timers/promises'
@@ -28,6 +28,13 @@ test('settings: preserve the requested column, then follow real scrolling and fr
   assert.equal(currentSetting(wide, 0, 0, 'effects'), 'effects')
   assert.equal(currentSetting(wide, 599.3, 600, 'effects'), 'effects')
   assert.equal(currentSetting(wide, 0, 600, 'absent'), 'source')
+})
+
+test('settings: a clicked row two pixels before the scroll limit is not replaced by the final card', () => {
+  const nearEnd = [{ id: 'play', top: 914 }, { id: 'effects', top: 1253.8 }]
+  assert.equal(currentSetting(nearEnd, 914, 916, 'play'), 'play')
+  assert.equal(currentSetting(nearEnd, 916, 916, 'effects'), 'effects')
+  assert.equal(currentSetting(nearEnd, 916, 916), 'effects')
 })
 
 test('settings: after resizing to one column, a hidden or off-screen header cannot win', () => {

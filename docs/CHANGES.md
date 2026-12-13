@@ -4,11 +4,89 @@
 
 - **播放与浏览**：调整播放页、歌词、评论、播放队列与本地列表；收紧歌单与搜索页的控件行，保留浅、深色主题。界面和图标使用音枢标识，内部兼容标识及上游出处保留。
 - **音效与数据**：整合调音入口、预设和均衡器。空间响应及媒体会话所需的静音由程序在本机生成，不再分发旧录音；表现不等同于特定场地或硬件测量。保留历史与置顶顺序的回归测试。
-- **来源**：仅允许用户手动从本地或 HTTPS 直链选择自定义源，默认空白。无内置播放脚本、示例账号或预置清单，导入不自动启用。平台信息接口与自定义播放脚本不同；平台检索、歌词或评论可能不可用，不能据此推断播放授权。未保留未经核验的签名组件，相关请求能力可能受限。
+- **来源**：支持本地文件、HTTPS 直链及用户自行填写的 GitHub 仓库，默认空白。无内置播放脚本、示例账号或预置清单，导入不自动启用。平台信息接口与自定义播放脚本不同；平台检索、歌词或评论可能不可用，不能据此推断播放授权。未保留未经核验的签名组件，相关请求能力可能受限。
 - **更新与便携**：不自动安装更新；设置中的查看更新仅打开 https://github.com/taiblock/SonarHub-Desktop/releases 。保留便携配置隔离。公开工程不包含旧配置、录音、未经确认的壁纸及历史发布任务。
 - **开源核对**：下面列出本版相对基准的修改或新增文件；不可加注释的 JSON、图标与构建清单也在表内。仅列本次分发的文件，不包含上游未纳入的文件。保留原有版权声明及历史修改记录，在文件格式允许处提供修改标识。
 
-## 修改的文件（242）
+## v2.12.6-sonar.2 · 2026-12-13
+
+- 「管理源」可区分已安装和候选项。文件检查导入与试播分离，导入不切换音源，不因试播服务不可用而阻止添加合格文件。
+- 自行设置的目录可刷新或检查更新。新安装不含任何仓库或自动刷新设置；备份恢复不会导入信任选择。
+- 改进切歌、封面请求排队和预加载；切换音源时清理旧缓存。没有内置歌曲，实际播放取决于内容授权、来源和网络。
+- 试播另行确认。测试使用 Kevin MacLeod 的 [Monkeys Spinning Monkeys](https://incompetech.com/music/royalty-free/?isrc=USUAN1400011)（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）作为短片段验证对象，不随软件分发录音。录音许可不替代平台访问条件。
+
+此版本相对 sonar.1 修改或新增的代码与测试（另更新 README、NOTICE 和改动说明）：
+
+~~~text
+src/common/defaultSetting.ts
+src/common/types/app_setting.d.ts
+src/common/types/user_api.d.ts
+src/lang/en-us.json
+src/lang/ko-kr.json
+src/lang/zh-cn.json
+src/lang/zh-tw.json
+src/main/modules/userApi/audition/auto.js
+src/main/modules/userApi/audition/batch.js
+src/main/modules/userApi/audition/catalog.js
+src/main/modules/userApi/audition/guard.js
+src/main/modules/userApi/audition/network.js
+src/main/modules/userApi/audition/sandbox.js
+src/main/modules/userApi/audition/worker.js
+src/main/modules/userApi/checkFiles.js
+src/main/modules/userApi/index.ts
+src/main/modules/userApi/main.ts
+src/main/modules/userApi/renderer/preload.js
+src/main/modules/userApi/rendererEvent/rendererEvent.ts
+src/main/modules/userApi/utils.ts
+src/main/modules/winMain/rendererEvent/userApi.ts
+src/main/utils/store.ts
+src/renderer/components/common/MusicCover/coverQueue.js
+src/renderer/components/common/MusicCover/coverWarmup.js
+src/renderer/components/common/MusicCover/hover.ts
+src/renderer/components/common/MusicCover/index.vue
+src/renderer/components/material/OnlineList/index.vue
+src/renderer/core/apiSource.ts
+src/renderer/core/music/local.ts
+src/renderer/core/music/online.ts
+src/renderer/core/music/utils.ts
+src/renderer/core/player/action.ts
+src/renderer/core/useApp/useInitUserApi.ts
+src/renderer/core/useApp/usePlayer/usePlayEvent.ts
+src/renderer/core/useApp/usePlayer/usePlayProgress.ts
+src/renderer/core/useApp/usePlayer/usePreloadNextMusic.ts
+src/renderer/plugins/player/index.ts
+src/renderer/utils/activeSourceCache.js
+src/renderer/utils/ipc.ts
+src/renderer/utils/sourceHub.js
+src/renderer/views/List/MusicList/index.vue
+src/renderer/views/Search/MusicList/useList.ts
+src/renderer/views/Setting/components/PrivateCatalog.vue
+src/renderer/views/Setting/components/SettingBackup.vue
+src/renderer/views/Setting/components/SettingPlay.vue
+src/renderer/views/Setting/components/SettingSource.vue
+src/renderer/views/Setting/components/SourceAudition.vue
+src/renderer/views/Setting/components/UserApiModal.vue
+src/renderer/views/Setting/components/auditionBatch.js
+src/renderer/views/Setting/components/autoUpdate.js
+src/renderer/views/Setting/components/sourceBackup.js
+src/renderer/views/Setting/components/sourceImport.ts
+src/renderer/views/Setting/index.vue
+src/renderer/views/Setting/settingNavigation.ts
+test/windows/audition-fixture.cjs
+test/windows/audition-proof.test.mjs
+test/windows/audition-sandbox.cjs
+test/windows/auto-fixture.cjs
+test/windows/auto-update.test.mjs
+test/windows/batch-audition.test.mjs
+test/windows/classic-source.test.mjs
+test/windows/fast-playback.test.mjs
+test/windows/file-only.test.mjs
+test/windows/navigation-search.test.mjs
+test/windows/private-catalog.test.mjs
+test/windows/source-import.test.mjs
+~~~
+
+## sonar.1 基线：修改的文件（242）
 
 ~~~text
 .gitignore

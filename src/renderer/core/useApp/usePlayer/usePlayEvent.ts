@@ -1,3 +1,4 @@
+// Modified by Sonar Hub contributors, 2026-12-13. See NOTICE.
 import { onBeforeUnmount } from '@common/utils/vueTools'
 import { useI18n } from '@renderer/plugins/i18n'
 import { musicInfo, playMusicInfo } from '@renderer/store/player/state'
@@ -14,9 +15,11 @@ export default () => {
   let loadingTimeout: NodeJS.Timeout | null = null
   let delayNextTimeout: NodeJS.Timeout | null = null
   const startLoadingTimeout = () => {
-    // console.log('start load timeout')
     clearLoadingTimeout()
+    const track = playMusicInfo.musicInfo
     loadingTimeout = setTimeout(() => {
+      loadingTimeout = null
+      if (!track || track !== playMusicInfo.musicInfo || !appSetting['player.autoSkipOnError']) return
       if (window.lx.isPlayedStop) {
         prevTimeoutId = null
         setAllStatus('')
@@ -29,7 +32,9 @@ export default () => {
         void playNext(true)
       } else {
         prevTimeoutId = musicInfo.id
-        if (playMusicInfo.musicInfo) setMusicUrl(playMusicInfo.musicInfo, true)
+        // Preserve playback position across the one permitted recovery attempt.
+        window.app_event.error()
+        setMusicUrl(track, true)
       }
     }, 25000)
   }
@@ -68,6 +73,7 @@ export default () => {
   }
 
   const handlePlaying = () => {
+    prevTimeoutId = null
     setAllStatus('')
     clearLoadingTimeout()
   }
@@ -77,7 +83,9 @@ export default () => {
     clearLoadingTimeout()
   }
 
-  const handleWating = () => {
+  const handleWaiting = () => {
+    // Use one stall deadline. Never jump ahead or skip because an intro is still loading.
+    if (!loadingTimeout && appSetting['player.autoSkipOnError']) startLoadingTimeout()
     setAllStatus(t('player__buffering'))
   }
 
@@ -121,16 +129,21 @@ export default () => {
   window.app_event.on('playerLoadstart', handleLoadstart)
   window.app_event.on('playerLoadeddata', handleLoadeddata)
   window.app_event.on('playerPlaying', handlePlaying)
-  window.app_event.on('playerWaiting', handleWating)
+  window.app_event.on('playerWaiting', handleWaiting)
+  window.app_event.on('playerPause', clearLoadingTimeout)
+  window.app_event.on('stop', handleSetPlayInfo)
   window.app_event.on('playerEmptied', handleEmpied)
   window.app_event.on('playerError', handleError)
   window.app_event.on('musicToggled', handleSetPlayInfo)
 
   onBeforeUnmount(() => {
+    handleSetPlayInfo()
     window.app_event.off('playerLoadstart', handleLoadstart)
     window.app_event.off('playerLoadeddata', handleLoadeddata)
     window.app_event.off('playerPlaying', handlePlaying)
-    window.app_event.off('playerWaiting', handleWating)
+    window.app_event.off('playerWaiting', handleWaiting)
+    window.app_event.off('playerPause', clearLoadingTimeout)
+    window.app_event.off('stop', handleSetPlayInfo)
     window.app_event.off('playerEmptied', handleEmpied)
     window.app_event.off('playerError', handleError)
     window.app_event.off('musicToggled', handleSetPlayInfo)

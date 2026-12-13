@@ -1,3 +1,4 @@
+import { activeSourceCache } from '@renderer/utils/activeSourceCache'
 import { encodePath } from '@common/utils/common'
 import { updateListMusics } from '@renderer/store/list/action'
 import { saveLyric, saveMusicUrl } from '@renderer/utils/ipc'
@@ -72,6 +73,8 @@ export const getMusicUrl = async({ musicInfo, isRefresh, allowToggleSource = tru
   allowToggleSource?: boolean
   onToggleSource?: (musicInfo?: LX.Music.MusicInfoOnline) => void
 }): Promise<string> => {
+  const activation = activeSourceCache.current()
+  const ensureActive = () => { if (activation !== activeSourceCache.current()) throw new Error('source changed') }
   if (!isRefresh) {
     const path = await getLocalFilePath(musicInfo)
     if (path) return encodePath(path)
@@ -79,7 +82,8 @@ export const getMusicUrl = async({ musicInfo, isRefresh, allowToggleSource = tru
 
   try {
     return await getOnlineOtherSourceMusicUrlByLocal(musicInfo, isRefresh).then(({ url, quality, isFromCache }) => {
-      if (!isFromCache) void saveMusicUrl(musicInfo, quality, url)
+      ensureActive()
+      if (!isFromCache) void saveMusicUrl(musicInfo, quality, url, activation)
       return url
     })
   } catch {}
@@ -90,7 +94,8 @@ export const getMusicUrl = async({ musicInfo, isRefresh, allowToggleSource = tru
   return getOtherSourceByLocal(musicInfo, async(otherSource) => {
     return getOnlineOtherSourceMusicUrl({ musicInfos: [...otherSource], onToggleSource, isRefresh }).then(({ url, quality: targetQuality, musicInfo: targetMusicInfo, isFromCache }) => {
       // saveLyric(musicInfo, data.lyricInfo)
-      if (!isFromCache) void saveMusicUrl(targetMusicInfo, targetQuality, url)
+      ensureActive()
+      if (!isFromCache) void saveMusicUrl(targetMusicInfo, targetQuality, url, activation)
 
       // TODO: save url ?
       return url

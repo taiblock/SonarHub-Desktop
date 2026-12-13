@@ -1,4 +1,5 @@
 // Modified by Sonar Hub contributors, 2026-12-12. See NOTICE.
+import { activeSourceCache } from '@renderer/utils/activeSourceCache'
 import { apiSource, qualityList, userApi } from '@renderer/store'
 import { appSetting, setApiSource } from '@renderer/store/setting'
 import { setUserApi as setUserApiAction } from '@renderer/utils/ipc'
@@ -6,9 +7,13 @@ import musicSdk from '@renderer/utils/musicSdk'
 import apiSourceInfo from '@renderer/utils/musicSdk/api-source-info'
 
 let prevId: string | null = null
+let activation = 0
 export const setUserApi = async(apiId: string) => {
   if (prevId == apiId) return
+  const ticket = ++activation
   prevId = apiId
+  activeSourceCache.select(apiId)
+  if (!window.lx.apiInitPromise[1]) window.lx.apiInitPromise[2](false)
   if (window.lx.apiInitPromise[1]) {
     window.lx.apiInitPromise[0] = new Promise<boolean>(resolve => {
       window.lx.apiInitPromise[1] = false
@@ -25,12 +30,13 @@ export const setUserApi = async(apiId: string) => {
     userApi.message = 'initing'
 
     await setUserApiAction(apiId).then(() => {
-      if (prevId != apiId) return
+      if (ticket !== activation || prevId !== apiId) return
       apiSource.value = apiId
-    }).catch(err => {
-      if (prevId != apiId) return
+    }).catch(() => {
+      if (ticket !== activation || prevId !== apiId) return
       if (!window.lx.apiInitPromise[1]) window.lx.apiInitPromise[2](false)
-      console.log(err)
+      userApi.status = false
+      userApi.message = 'failed'
       let api = apiSourceInfo.find(api => !api.disabled)
       if (!api) return
       apiSource.value = api.id
@@ -44,6 +50,6 @@ export const setUserApi = async(apiId: string) => {
     if (!window.lx.apiInitPromise[1]) window.lx.apiInitPromise[2](true)
   }
 
-  if (prevId != apiId) return
+  if (ticket !== activation || prevId !== apiId) return
   if (apiId != appSetting['common.apiSource']) setApiSource(apiId)
 }
