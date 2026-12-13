@@ -420,6 +420,7 @@
   "setting__basic_sourcename_real": "Original",
   "setting__basic_sourcename_title": "Choose the music streaming service name",
   "setting__basic_start_in_fullscreen": "Start in fullscreen mode",
+  "setting__icon_style_sonar": "Sonar Hub",
   "setting__icon_style_note": "Music Note",
   "setting__icon_style_outline": "Outline Note",
   "setting__icon_style_wave": "Waveform",

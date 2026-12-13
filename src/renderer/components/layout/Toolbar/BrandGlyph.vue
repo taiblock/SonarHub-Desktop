@@ -1,11 +1,7 @@
+<!-- Modified by Sonar Hub contributors, 2026-12-13. See NOTICE. -->
 <!-- Modified by lx-optimize on 2026-11-23 -->
 <template>
-  <!-- 品牌标记本体（24 网格、单色 currentColor）。
-       单独抽出来是因为它有三处用场：顶栏品牌标、播放条空封面占位、应用/托盘图标
-       （make-icons.mjs 的 GLYPHS 是同一份几何）。三处各抄一遍路径，改一次就会漏一处。
-
-       P27：风格由 common.iconStyle 决定，默认 note 与 P25 逐条一致，共 8 套。
-       风格只改几何与「填/描」；尺寸、颜色、对齐全部由调用方给。 -->
+  <!-- The mobile tile is generated from the same shape as the Windows icon and tray. -->
   <svg
     :class="$style.mark"
     viewBox="0 0 24 24"
@@ -22,7 +18,11 @@
   >
     <!-- 双音符：两个符头（-18° 椭圆）+ 两根符杆 + 斜梁。
          符头用 fill 不用 stroke：描边符头在 16px 内径不到 1px，缩下去就是两个灰点 -->
-    <template v-if="style === 'note'">
+    <g v-if="style === 'sonar'" stroke="none">
+      <rect width="24" height="24" :rx="sonarBrand.radius" :fill="sonarBrand.tile" />
+      <path :d="sonarBrand.path" :fill="sonarBrand.ink" :transform="sonarBrand.matrix" />
+    </g>
+    <template v-else-if="style === 'note'">
       <ellipse cx="7.6" cy="17.2" rx="3.3" ry="2.85" fill="currentColor" stroke="none" transform="rotate(-18 7.6 17.2)" />
       <ellipse cx="16.5" cy="15.4" rx="3.3" ry="2.85" fill="currentColor" stroke="none" transform="rotate(-18 16.5 15.4)" />
       <path d="M10.7 17.2V5.8" />
@@ -77,6 +77,7 @@
 </template>
 
 <script setup>
+import { sonarBrand } from './sonarBrand'
 import { computed } from '@common/utils/vueTools'
 import { appSetting } from '@renderer/store/setting'
 
@@ -85,14 +86,14 @@ const props = defineProps({
     type: Number,
     default: 20,
   },
-  // 设置页要同时并排预览十种风格，此时不允许读当前值（否则十个都长一样）
+  // 设置页要同时并排预览所有风格，此时不允许读当前值（否则全部都长一样）
   iconStyle: {
     type: String,
     default: null,
   },
 })
 
-const style = computed(() => props.iconStyle ?? appSetting['common.iconStyle'] ?? 'note')
+const style = computed(() => props.iconStyle ?? appSetting['common.iconStyle'] ?? 'sonar')
 </script>
 
 <style lang="less" module>

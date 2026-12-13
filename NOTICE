@@ -39,3 +39,11 @@ Source management, opt-in repository checks, file-only import, separate
 audition confirmation, playback and artwork request scheduling, and tests
 were updated by Sonar Hub contributors. See docs/CHANGES.md for attribution.
 No saved repositories, executable source packs, or user profiles are provided.
+
+Sonar Hub local Windows icon update, 2026-12-13.
+The application icon uses the Sonar Hub Android launcher artwork. The
+"waveform" glyph (U+F147D) is from Material Design Icons by Pictogrammers
+and contributors, via MaterialCommunityIcons.ttf. It is optically centered,
+scaled and colored for the Sonar Hub tile; monochrome tray variants retain
+the same outline. See docs/third-party/pictogrammers.txt and
+https://github.com/Templarian/MaterialDesign/blob/master/LICENSE .

@@ -162,7 +162,7 @@ const i18n = {
 // —— 与图标生成脚本的 styleSuffix 同一套拼法，改一处必须改两处。
 // P49 删掉 ring / duotone 后，老存档里可能还存着这两个值：
 // 不在白名单就退回默认，否则会拼出一个已经不存在的文件名，托盘图标直接变成空白。
-const ICON_STYLES = ['note', 'outline', 'wave', 'disc', 'single', 'bold']
+const ICON_STYLES = ['sonar', 'note', 'outline', 'wave', 'disc', 'single', 'bold']
 const getStyleSuffix = () => {
   const style = global.lx.appSetting['common.iconStyle']
   return !style || style === 'note' || !ICON_STYLES.includes(style) ? '' : `_${style}`
@@ -173,7 +173,10 @@ const getIconPath = (id: number) => {
     ? global.lx.theme.shouldUseDarkColors
       ? themeList[0] : themeList[2]
     : themeList.find(item => item.id === id) ?? themeList[0]
-  return path.join(global.staticPath, 'images/tray', theme.fileName + getStyleSuffix() + (isWin ? '.ico' : '.png'))
+  const suffix = getStyleSuffix()
+  // PNG scale variants can be read inside ASAR on all platforms without a native ICO path.
+  const extension = isWin && suffix !== '_sonar' ? '.ico' : '.png'
+  return path.join(global.staticPath, 'images/tray', theme.fileName + suffix + extension)
 }
 
 export const createTray = () => {

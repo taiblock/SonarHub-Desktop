@@ -30,7 +30,7 @@ const defaultSetting: LX.AppSetting = {
   'common.controlBtnPosition': isMac ? 'left' : 'right',
   'common.playBarProgressStyle': 'mini',
   'common.playBarPlayBtnsPosition': 'right',
-  'common.iconStyle': 'note',
+  'common.iconStyle': 'sonar',
   'common.sourceRepos': '',
   'common.sourceRepoAuto': false,
   'common.sourceInstallOrigins': '',
@@ -189,7 +189,7 @@ const defaultSetting: LX.AppSetting = {
 
   'tray.enable': false,
   // 'tray.isToTray': false,
-  'tray.themeId': 0,
+  'tray.themeId': 1,
 
   'sync.mode': 'server',
   'sync.enable': false,

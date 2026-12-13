@@ -259,6 +259,7 @@ export default {
     // 退化成与「双音符 / 线稿」同一副几何，留在选择器里等于两格点了没反应。
     const iconStyleOptions = computed(() => {
       return [
+        { value: 'sonar', label: t('setting__icon_style_sonar') },
         { value: 'note', label: t('setting__icon_style_note') },
         { value: 'outline', label: t('setting__icon_style_outline') },
         { value: 'wave', label: t('setting__icon_style_wave') },

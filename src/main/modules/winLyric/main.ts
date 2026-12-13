@@ -124,7 +124,7 @@ export const createWindow = () => {
     transparent: true,
     hasShadow: false,
     // enableRemoteModule: false,
-    // icon: join(global.__static, isWin ? 'icons/256x256.ico' : 'icons/512x512.png'),
+    ...(isWin ? { icon: path.join(global.staticPath, 'images', 'sonar-app.png') } : {}),
     resizable: isWin,
     minimizable: false,
     maximizable: false,

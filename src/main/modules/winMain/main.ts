@@ -99,7 +99,7 @@ export const createWindow = () => {
     transparent: !global.envParams.cmdParams.dt,
     hasShadow: global.envParams.cmdParams.dt,
     // enableRemoteModule: false,
-    // icon: join(global.__static, isWin ? 'icons/256x256.ico' : 'icons/512x512.png'),
+    ...(isWin ? { icon: path.join(global.staticPath, 'images', 'sonar-app.png') } : {}),
     resizable: false,
     maximizable: false,
     fullscreenable: true,

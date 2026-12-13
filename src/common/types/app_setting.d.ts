@@ -84,7 +84,7 @@ declare global {
        * note=双音符（实心符头） outline=同一几何的线稿 wave=声波三柱 disc=唱片 single=单音符
        * bold=撑满双音符
        */
-      'common.iconStyle': 'note' | 'outline' | 'wave' | 'disc' | 'single' | 'bold'
+      'common.iconStyle': 'sonar' | 'note' | 'outline' | 'wave' | 'disc' | 'single' | 'bold'
 
       /**
        * 启用透明窗口

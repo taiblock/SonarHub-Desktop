@@ -21,3 +21,7 @@
 | 构建包缺少独立许可文本的两个 MIT 模块 | [Devtools API 6.6.4](https://github.com/vuejs/vue-devtools/blob/v6.6.4/LICENSE) 与 [svg-baker-runtime](https://github.com/JetBrains/svg-mixer/blob/master/LICENSE)，另附对应许可 |
 
 相应许可与署名见 [MIT 代码](third-party/embedded-mit.txt)、[Vue Devtools](third-party/vue-devtools-api.txt)、[SVG 运行时](third-party/svg-baker-runtime.txt)。上游演示录音、壁纸、未核验的预置第三方脚本、旧的图形文件未作为本次公开版的媒体资源分发。按键图形与备用声学效果是为本版独立绘制或合成的，不宣称与旧版本声学结果一致。
+
+## Windows 图标更新
+
+音枢移动版的波形标志来自 Pictogrammers 及贡献者的 Material Design Icons waveform（U+F147D），沿用移动版的轮廓、配色与圆角，并提供黑白托盘变体。[许可和来源](third-party/pictogrammers.txt)。此处不分发原字体文件。

@@ -3,9 +3,7 @@
   <!-- 品牌标是信息不是装饰：role=img + aria-label 让读屏完整念出品牌名，
        内部 SVG 保持 aria-hidden，避免名字被读两遍 -->
   <div :class="$style.brand" role="img" aria-label="音枢 Sonar Hub" title="音枢 Sonar Hub" data-p19="brand">
-    <!-- P25：图形换成「双音符」（见 BrandGlyph.vue）。
-         P30：词标改为中英并列「音枢 Sonar Hub」—— 中文主名承 P17 品牌语义，
-         英文副名保留 Sonar Hub 的商标辨识度；20px 图形 + 中文主名读成一体。 -->
+    <!-- Shared with the Android launcher and the Windows taskbar icon. -->
     <brand-glyph :size="20" />
     <span :class="$style.name">音枢 Sonar Hub</span>
   </div>
@@ -13,8 +11,6 @@
 
 <script setup>
 import BrandGlyph from './BrandGlyph.vue'
-// 纯展示组件，无 props / 无状态；SVG 与词标同色（currentColor 继承 .brand 的 --color-font），
-// 不引入第二个强调色，符合 Veriscan「唯一强调色 #4E74E8」的口径。
 </script>
 
 <style lang="less" module>

@@ -570,3 +570,7 @@ test/windows/source-import.test.mjs
 tools/build.cjs
 tools/portable.cjs
 ~~~
+
+## 本地衍生版 · 2026-12-13
+
+基于 v2.12.6-sonar.2，仅更新图标相关内容。Windows 可执行文件、窗口、顶栏、无封面占位和托盘默认使用与音枢 Android 一致的波形。保留之前的六种可选图形和托盘黑白模式。运行 node tools/sonar-icon.cjs 可从同一几何重新生成 Windows 资源。

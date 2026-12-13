@@ -420,6 +420,7 @@
   "setting__basic_sourcename_real": "원래 이름",
   "setting__basic_sourcename_title": "음악 스트리밍 서비스 이름 표시 방식을 선택하세요",
   "setting__basic_start_in_fullscreen": "전체화면 모드로 시작",
+  "setting__icon_style_sonar": "소나 허브",
   "setting__icon_style_note": "음표",
   "setting__icon_style_outline": "라인 음표",
   "setting__icon_style_wave": "파형",
