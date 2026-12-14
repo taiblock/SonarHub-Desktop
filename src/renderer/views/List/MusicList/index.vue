@@ -1,6 +1,11 @@
 <!-- Modified by Sonar Hub contributors, 2026-12-12. See NOTICE. -->
 <template>
   <div :class="$style.list">
+    <div :class="$style.collectionToolbar">
+      <button type="button" class="btn btn-theme" :disabled="!list.length" @click="handlePlayOrdered">
+        {{ $t('list__play_ordered') }}
+      </button>
+    </div>
     <div class="thead">
       <table>
         <thead>
@@ -107,6 +112,8 @@
 <script>
 import { writeClipboardText } from '@renderer/utils/ipc'
 import { assertApiSupport } from '@renderer/store/utils'
+import { playList } from '@renderer/core/player'
+import { dialog } from '@renderer/plugins/Dialog'
 import SearchList from './components/SearchList.vue'
 import MusicSortModal from './components/MusicSortModal.vue'
 import MusicToggleModal from './components/MusicToggleModal.vue'
@@ -298,6 +305,15 @@ export default {
           break
       }
     }
+    const handlePlayOrdered = () => {
+      const index = list.value.findIndex(song => assertApiSupport(song.source))
+      if (index < 0) {
+        void dialog(window.i18n.t('list__play_no_source'))
+        return
+      }
+      playList(props.listId, index, true)
+    }
+
     const scrollToTop = () => {
       listRef.value?.scrollTo(0, true)
     }
@@ -340,6 +356,7 @@ export default {
       selectedDownloadMusicInfo,
 
       scrollToTop,
+      handlePlayOrdered,
 
       isShowSearchBar,
       searchList,
@@ -365,6 +382,11 @@ export default {
 
 <style lang="less" module>
 @import '@renderer/assets/styles/layout.less';
+
+.collectionToolbar {
+  flex: 0 0 auto;
+  padding: 6px 10px;
+}
 
 .list {
   overflow: hidden;

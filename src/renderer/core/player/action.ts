@@ -14,7 +14,8 @@ import {
   setPlayListId,
   removePlayedList,
 } from '@renderer/store/player/action'
-import { appSetting } from '@renderer/store/setting'
+import { appSetting, mergeSetting, setTogglePlayMode } from '@renderer/store/setting'
+import { cancelCollection, currentCollectionRequest } from './collectionPlayback'
 import { getMusicUrl, getPicPath, getLyricInfo } from '../music/index'
 import { filterList } from './utils'
 import { requestMsg } from '@renderer/utils/message'
@@ -226,16 +227,29 @@ const handlePlay = () => {
  * @param listId 列表id
  * @param id 歌曲id
  */
-export const playListById = (listId: string, id: string) => {
+export const playListById = (listId: string, id: string, options: {
+  ordered?: boolean
+  collectionRequest?: number
+  source?: LX.Source
+} = {}): boolean => {
+  const musicInfo = getList(listId).find(m => m.id === id &&
+    (!options.source || ('source' in m && m.source === options.source)))
+  if (!musicInfo) return false
+  const request = options.collectionRequest
+  if (request === undefined) cancelCollection()
+  else if (!currentCollectionRequest(request)) return false
   const prevListId = playInfo.playerListId
+  if (options.ordered && appSetting['player.togglePlayMethod'] !== 'list') {
+    mergeSetting({ 'player.togglePlayMethod': 'list' })
+    setTogglePlayMode('list')
+  }
   setPlayListId(listId)
-  // pause()
-  const musicInfo = getList(listId).find(m => m.id == id)
-  if (!musicInfo) return
   setPlayMusicInfo(listId, musicInfo)
-  if (appSetting['player.isAutoCleanPlayedList'] || prevListId != listId) clearPlayedList()
+  if (options.ordered || request !== undefined || appSetting['player.isAutoCleanPlayedList'] || prevListId !== listId) clearPlayedList()
+  resetRandomNextMusicInfo()
   clearTempPlayeList()
   handlePlay()
+  return true
 }
 
 /**
@@ -243,14 +257,11 @@ export const playListById = (listId: string, id: string) => {
  * @param listId 列表id
  * @param index 播放的歌曲位置
  */
-export const playList = (listId: string, index: number) => {
-  const prevListId = playInfo.playerListId
-  setPlayListId(listId)
-  // pause()
-  setPlayMusicInfo(listId, getList(listId)[index])
-  if (appSetting['player.isAutoCleanPlayedList'] || prevListId != listId) clearPlayedList()
-  clearTempPlayeList()
-  handlePlay()
+export const playList = (listId: string, index: number, ordered = false) => {
+  const musicInfo = getList(listId)[index]
+  if (!musicInfo) return false
+  return playListById(listId, musicInfo.id,
+    { ordered, source: 'source' in musicInfo ? musicInfo.source : undefined })
 }
 
 const handleToggleStop = () => {

@@ -39,7 +39,7 @@
           <svg v-else viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false">
             <path d="M8 5.5v13l10-6.5z" fill="currentColor" />
           </svg>
-          {{ $t('songlist__play_all') }}
+          {{ $t('list__play_ordered') }}
         </button>
         <button
           type="button"
@@ -176,7 +176,7 @@ export default {
       if (playingAll.value) return
       playingAll.value = true
       try {
-        await playSongListDetail(listDetailInfo.id, listDetailInfo.source, listDetailInfo.list)
+        await playSongListDetail(listDetailInfo.id, listDetailInfo.source, undefined, 0, true)
       } finally {
         playingAll.value = false
       }
