@@ -13,8 +13,8 @@ export const getPlayHistory = async(): Promise<PlayHistoryDb> =>
 export const addPlayHistoryEntry = async(entry: PlayHistoryEntry): Promise<void> =>
   rendererInvoke<{ entry: PlayHistoryEntry }>(PLAY_HISTORY_EVENT_NAME.add, { entry })
 
-export const removePlayHistory = async(id: string): Promise<void> =>
-  rendererInvoke<{ id: string }>(PLAY_HISTORY_EVENT_NAME.remove, { id })
+export const removePlayHistory = async(ids: string[]): Promise<void> =>
+  rendererInvoke<{ ids: string[] }>(PLAY_HISTORY_EVENT_NAME.remove, { ids })
 
 export const clearPlayHistory = async(): Promise<void> =>
   rendererInvoke<undefined>(PLAY_HISTORY_EVENT_NAME.clear, undefined)

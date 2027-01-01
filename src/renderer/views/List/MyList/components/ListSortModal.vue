@@ -1,7 +1,7 @@
 <!-- Modified by Sonar Hub contributors, 2026-12-12. See NOTICE. -->
 <template>
-  <material-modal :show="visible" teleport="#view" bg-close @close="closeModal" @after-leave="handleAfterLeave">
-    <main class="scroll" :class="$style.main">
+  <material-modal :show="visible" teleport="#view" :bg-close="!sortBusy" @close="closeModal" @after-leave="handleAfterLeave">
+    <main class="scroll" :class="$style.main" :aria-busy="sortBusy">
       <div :class="$style.header">
         <h2>{{ listName }}</h2>
       </div>
@@ -45,27 +45,28 @@
         <ul :class="$style.list">
           <li :class="$style.listItem">
             <base-checkbox
-              id="list_sort_modal_type_up" v-model="sortType" name="list_sort_modal_type"
+              id="list_sort_modal_type_up" v-model="sortType" name="list_sort_modal_type" :disabled="sortBusy"
               need="need" value="up" :label="$t('list_sort_modal_by_up')"
             />
           </li>
           <li :class="$style.listItem">
             <base-checkbox
-              id="list_sort_modal_type_down" v-model="sortType" name="list_sort_modal_type"
+              id="list_sort_modal_type_down" v-model="sortType" name="list_sort_modal_type" :disabled="sortBusy"
               need="need" value="down" :label="$t('list_sort_modal_by_down')"
             />
           </li>
           <li :class="$style.listItem">
             <base-checkbox
-              id="list_sort_modal_type_random" v-model="sortType" name="list_sort_modal_type"
+              id="list_sort_modal_type_random" v-model="sortType" name="list_sort_modal_type" :disabled="sortBusy"
               need="need" value="random" :label="$t('list_sort_modal_by_random')"
             />
           </li>
         </ul>
       </section>
+      <p v-if="sortNote" :class="$style.status" role="status">{{ sortNote }}</p>
       <div :class="$style.footer">
-        <base-btn :class="$style.btn" @click="closeModal">{{ $t('btn_cancel') }}</base-btn>
-        <base-btn :class="$style.btn" @click="handleSort">{{ $t('btn_confirm') }}</base-btn>
+        <base-btn :class="$style.btn" :disabled="sortBusy" @click="closeModal">{{ $t('btn_cancel') }}</base-btn>
+        <base-btn :class="$style.btn" :disabled="sortBusy || !canSort" @click="handleSort">{{ $t('btn_confirm') }}</base-btn>
       </div>
     </main>
   </material-modal>
@@ -95,30 +96,41 @@ export default {
     const t = useI18n()
     const sortField = ref('')
     const sortType = ref('')
+    const sortBusy = ref(false)
+    const sortNote = ref('')
     const closeModal = () => {
-      emit('update:visible', false)
+      if (!sortBusy.value) emit('update:visible', false)
     }
     const handleAfterLeave = () => {
       sortField.value = ''
       sortType.value = ''
+      sortNote.value = ''
     }
-    const verify = () => {
-      return !!sortType.value && (!!sortField.value || sortType.value == 'random')
-    }
+    const canSort = computed(() => !!sortType.value && (!!sortField.value || sortType.value === 'random'))
     const handleSort = async() => {
-      if (!verify()) return
-      // if (!await dialog.confirm({
-      //   message: t('list_sort_modal_tip_confirm'),
-      //   cancelButtonText: t('cancel_button_text'),
-      //   confirmButtonText: t('confirm_button_text'),
-      // })) return
-
-      let list = [...(await getListMusics(props.listInfo.id))]
-      list = await window.lx.worker.main.sortListMusicInfo(list, sortType.value, sortField.value, window.i18n.locale)
-      console.log(sortType.value, sortField.value)
-
-      closeModal()
-      void updateListMusicsPosition({ listId: props.listInfo.id, position: 0, ids: list.map(m => m.id) })
+      if (sortBusy.value || !canSort.value) return
+      const { id } = props.listInfo
+      const type = sortType.value
+      const field = sortField.value
+      sortBusy.value = true
+      sortNote.value = t('sonar_sort_busy')
+      try {
+        const list = [...(await getListMusics(id))]
+        const originalIds = list.map(m => m.id)
+        const ordered = await window.lx.worker.main.sortListMusicInfo(list, type, field, window.i18n.locale)
+        const current = await getListMusics(id)
+        if (props.listInfo.id !== id || current.length !== originalIds.length || current.some((item, i) => item.id !== originalIds[i])) {
+          sortNote.value = t('sonar_sort_changed')
+          return
+        }
+        const ids = ordered.map(m => m.id)
+        if (ids.some((id, i) => id !== originalIds[i])) await updateListMusicsPosition({ listId: id, position: 0, ids })
+        emit('update:visible', false)
+      } catch {
+        sortNote.value = t('sonar_sort_failed')
+      } finally {
+        sortBusy.value = false
+      }
     }
 
     const listName = computed(() => {
@@ -133,13 +145,16 @@ export default {
     })
 
     const disabledSortFislds = computed(() => {
-      return sortType.value == 'random'
+      return sortBusy.value || sortType.value === 'random'
     })
 
     return {
       sortField,
       sortType,
       disabledSortFislds,
+      canSort,
+      sortBusy,
+      sortNote,
       closeModal,
       handleSort,
       handleAfterLeave,
@@ -187,6 +202,12 @@ export default {
   padding-left: 10px;
   margin-bottom: 8px;
   box-sizing: border-box;
+}
+.status {
+  margin: 8px 0 0;
+  color: var(--color-font);
+  font-size: var(--den-fs-body, 13px);
+  overflow-wrap: anywhere;
 }
 .footer {
   margin: 20px 0 15px auto;

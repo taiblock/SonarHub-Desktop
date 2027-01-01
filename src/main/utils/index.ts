@@ -2,6 +2,7 @@
 // Modified by lx-optimize on 2026-11-22
 import { encodePath, isUrl, throttle, isMac } from '@common/utils'
 import migrateSetting from '@common/utils/migrateSetting'
+import { normalizeApplicationIcon } from '@common/appIcon'
 import getStore from '@main/utils/store'
 import { STORE_NAMES, URL_SCHEME_RXP } from '@common/constants'
 import defaultSetting from '@common/defaultSetting'
@@ -121,6 +122,9 @@ export const updateSetting = (setting?: Partial<LX.AppSetting>, isInit: boolean 
     originSetting = { ...defaultSetting }
   } else originSetting = global.lx.appSetting
 
+  if (setting && Object.prototype.hasOwnProperty.call(setting, 'common.applicationIcon')) {
+    setting = { ...setting, 'common.applicationIcon': normalizeApplicationIcon(setting['common.applicationIcon']) }
+  }
   const result = mergeSetting(originSetting, setting)
 
   result.setting.version = defaultSetting.version

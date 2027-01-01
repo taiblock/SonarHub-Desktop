@@ -3,17 +3,21 @@
 <template>
   <div :class="$style.bar">
     <ul
-      ref="dom_lists_list" role="tablist"
+      ref="dom_lists_list" :aria-label="t('leaderboard')"
       :class="[$style.listsContent, { [$style.scrollable]: canScroll }]"
       :style="{ '--bar-fade-r': atEnd ? '0px' : '36px' }"
       @wheel="handleWheel" @scroll.passive="updateOverflow"
     >
       <li
-        v-for="(item, index) in visibleList"
-        :key="item.id" role="tab" :aria-selected="item.id == boardId"
-        :class="[$style.listsItem, { [$style.active]: item.id == boardId }, { [$style.clicked]: rightClickItemIndex == index }]"
-        :aria-label="item.name" @click="handleToggleList(item.id)" @contextmenu="handleRigthClick($event, index)"
-      >{{ item.name }}</li>
+        v-for="(item, index) in visibleList" :key="item.id"
+        @contextmenu="handleRigthClick($event, index)"
+      >
+        <button
+          type="button" :aria-current="item.id == boardId ? 'true' : undefined"
+          :class="[$style.listsItem, { [$style.active]: item.id == boardId }, { [$style.clicked]: rightClickItemIndex == index }]"
+          @click="handleToggleList(item.id)"
+        >{{ item.name }}</button>
+      </li>
     </ul>
     <!-- P12：43 个榜单不可能都常用；这里让用户自己决定显示哪些 -->
     <p v-if="noBoardsReason || noticeText" :class="$style.noBoards" role="status">{{ noBoardsReason || noticeText }}</p>
@@ -194,7 +198,7 @@ const handleWheel = (event) => {
 // 换音源后第一个榜单会被选中，它可能在视野外
 const ensureActiveVisible = () => {
   const el = dom_lists_list.value
-  const active = el?.querySelector('[aria-selected="true"]')
+  const active = el?.querySelector('[aria-current="true"]')
   if (!el || !active) return
   const left = active.offsetLeft
   const right = left + active.offsetWidth
@@ -392,6 +396,8 @@ defineExpose({ hideMenu: handleMenuClick })
 }
 .listsItem {
   flex: none;
+  display: block;
+  border: 0;
   height: 26px;
   padding: 0 @space-25;
   border-radius: @radius-control;
@@ -407,10 +413,7 @@ defineExpose({ hideMenu: handleMenuClick })
   &:hover:not(.active) {
     background-color: var(--color-hover);
   }
-  &:focus-visible {
-    outline: 1px solid var(--color-primary);
-    outline-offset: -1px;
-  }
+  .mixin-row-focus();
   &.active {
     background-color: var(--color-primary-background);
     color: var(--color-primary-dark-200);
@@ -498,7 +501,7 @@ defineExpose({ hideMenu: handleMenuClick })
 .panelCount {
   font-size: var(--den-fs-label);
   color: var(--color-font-label);
-  font-variant-numeric: tabular-nums;
+  .mixin-tabular-readout();
 }
 .panelActions {
   display: flex;

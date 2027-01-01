@@ -1,26 +1,37 @@
-// Modified by Sonar Hub contributors, 2026-12-12. See NOTICE.
 import { httpFetch } from '../../request'
 import { weapi } from './utils/crypto'
+import { chartError, responseBody, validId } from './chartResponse'
 import { formatPlayTime, sizeFormate } from '../../index'
+// Upstream platform adapter; see NOTICE for attribution.
 
 export default {
   getSinger(singers) {
-    let arr = []
-    singers?.forEach(singer => {
-      arr.push(singer.name)
-    })
-    return arr.join('、')
+    if (!Array.isArray(singers)) return ''
+    return singers.map(singer => singer?.name).filter(name => typeof name === 'string').join('、')
   },
-  filterList({ songs, privileges }) {
-    // console.log(songs, privileges)
+  filterList({ songs, privileges }, ids) {
+    if (!Array.isArray(songs) || !Array.isArray(privileges)) return []
+    const byId = new Map()
+    const permissions = new Map()
+    for (const song of songs) {
+      if (!validId(song?.id) || typeof (song.pc?.sn ?? song.name) !== 'string') continue
+      if (song.pc && [song.pc.sn, song.pc.ar, song.pc.alb].some(value => value != null && typeof value !== 'string')) continue
+      if (song.al?.name != null && typeof song.al.name !== 'string') continue
+      if (song.al?.picUrl != null && typeof song.al.picUrl !== 'string') continue
+      if (song.dt != null && !Number.isFinite(song.dt)) continue
+      byId.set(Number(song.id), song)
+    }
+    for (const row of privileges) {
+      if (validId(row?.id)) permissions.set(Number(row.id), row)
+    }
     const list = []
-    songs.forEach((item, index) => {
+    for (const id of ids ?? byId.keys()) {
+      const item = byId.get(Number(id))
+      const privilege = permissions.get(Number(id))
+      if (!item || !privilege || (Number.isFinite(privilege.st) && privilege.st < 0) || privilege.pl === 0) continue
       const types = []
       const _types = {}
       let size
-      let privilege = privileges[index]
-      if (privilege.id !== item.id) privilege = privileges.find(p => p.id === item.id)
-      if (!privilege) return
 
       if (privilege.maxBrLevel == 'hires') {
         size = item.hr ? sizeFormate(item.hr.size) : null
@@ -86,8 +97,7 @@ export default {
           typeUrl: {},
         })
       }
-    })
-    // console.log(list)
+    }
     return list
   },
   async getList(ids = [], retryNum = 0) {
@@ -104,9 +114,8 @@ export default {
         ids: '[' + ids.join(',') + ']',
       }),
     })
-    const { body, statusCode } = await requestObj.promise
-    if (statusCode != 200 || body.code !== 200) throw new Error('获取歌曲详情失败')
-    // console.log(body)
-    return { source: 'wy', list: this.filterList(body) }
+    const body = await responseBody(requestObj.promise)
+    if (!Array.isArray(body.songs) || !Array.isArray(body.privileges)) throw chartError()
+    return { source: 'wy', list: this.filterList(body, ids) }
   },
 }

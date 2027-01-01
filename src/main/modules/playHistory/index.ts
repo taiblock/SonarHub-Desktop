@@ -1,7 +1,7 @@
 import { mainHandle } from '@common/mainIpc'
 import { PLAY_HISTORY_EVENT_NAME } from '@common/ipcNames'
 import type { PlayHistoryDb, PlayHistoryEntry } from '@common/playHistory'
-import { addEntry, clearHistory, getHistory, hookBeforeQuit, removeEntry } from './store'
+import { addEntry, clearHistory, getHistory, hookBeforeQuit, removeEntries } from './store'
 
 export default () => {
   hookBeforeQuit()
@@ -20,10 +20,10 @@ export default () => {
     },
   )
 
-  mainHandle<{ id: string }>(
+  mainHandle<{ ids: string[] } | { id: string }>(
     PLAY_HISTORY_EVENT_NAME.remove,
     async({ params }) => {
-      removeEntry(params.id)
+      removeEntries('ids' in params ? params.ids : [params.id])
     },
   )
 

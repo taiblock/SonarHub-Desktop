@@ -1,4 +1,6 @@
+// Modified by Sonar Hub contributors, 2026-12-16. See NOTICE.
 import fs from 'node:fs'
+import type { FileHandle } from 'node:fs/promises'
 import crypto from 'node:crypto'
 import { gzip, gunzip } from 'node:zlib'
 import path from 'node:path'
@@ -145,34 +147,42 @@ export const gunzipData = async(buf: Buffer): Promise<string> => {
  * @param path 保存路径
  * @param data 数据
  */
+const writeThroughSibling = async(path: string, write: (file: FileHandle) => Promise<void>) => {
+  // Never truncate a valid export in the event of a late write/close failure.
+  const temp = path + '.' + crypto.randomBytes(8).toString('hex') + '.tmp'
+  const file = await fs.promises.open(temp, 'wx')
+  try {
+    try {
+      await write(file)
+    } finally {
+      await file.close()
+    }
+    await fs.promises.rename(temp, path)
+  } catch (err) {
+    await fs.promises.unlink(temp).catch(() => {})
+    throw err
+  }
+}
+
 export const saveLxConfigFile = async(path: string, data: any) => {
-  if (!path.endsWith('.lxmc')) path += '.lxmc'
-  fs.writeFile(path, await gzipData(JSON.stringify(data)), 'binary', err => {
-    console.log(err)
+  if (!path.toLowerCase().endsWith('.lxmc')) path += '.lxmc'
+  const packed = await gzipData(JSON.stringify(data))
+  await writeThroughSibling(path, async file => file.writeFile(packed))
+}
+
+export const saveTextChunks = async(path: string, chunks: Iterable<string>) => {
+  await writeThroughSibling(path, async file => {
+    for (const chunk of chunks) await file.writeFile(chunk, 'utf8')
   })
 }
 
-/**
- * 读取lx配置文件
- * @param path 文件路径
- * @returns 数据
- */
+/** Read compressed backups directly as bytes; old exports may be JSON twice. */
 export const readLxConfigFile = async(path: string): Promise<any> => {
-  let isJSON = path.endsWith('.json')
-  let data: string | Buffer = await fs.promises.readFile(path, isJSON ? 'utf8' : 'binary')
-  if (!data) return data
-  if (!isJSON) data = await gunzipData(Buffer.from(data, 'binary'))
-  data = JSON.parse(data)
-
-  // 修复v1.14.0出现的导出数据被序列化两次的问题
-  if (typeof data != 'object') {
-    try {
-      data = JSON.parse(data)
-    } catch (err) {
-      return data
-    }
-  }
-
+  const input = path.toLowerCase().endsWith('.json')
+    ? await fs.promises.readFile(path, 'utf8')
+    : await gunzipData(await fs.promises.readFile(path))
+  const data = JSON.parse(input)
+  if (typeof data === 'string') return JSON.parse(data)
   return data
 }
 

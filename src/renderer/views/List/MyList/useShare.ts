@@ -1,8 +1,9 @@
+// Modified by Sonar Hub contributors, 2026-12-16. See NOTICE.
 import { toRaw } from '@common/utils/vueTools'
 import { openSaveDir, showSelectDialog } from '@renderer/utils/ipc'
 import { useI18n } from '@renderer/plugins/i18n'
 import { filterFileName, toNewMusicInfo, fixNewMusicInfoQuality, filterMusicList } from '@renderer/utils'
-import { getListMusics, updateUserList, addListMusics, overwriteListMusics, createUserList } from '@renderer/store/list/action'
+import { getListMusics, updateUserList, overwriteListMusics, createUserList } from '@renderer/store/list/action'
 import { defaultList, loveList, userLists } from '@renderer/store/list/state'
 import useImportTip from '@renderer/utils/compositions/useImportTip'
 import { dialog } from '@renderer/plugins/Dialog'
@@ -12,37 +13,48 @@ export default () => {
   const t = useI18n()
   const showImportTip = useImportTip()
 
-  const handleExportList = (listInfo: LX.List.MyListInfo) => {
+  const activeJobs = new Set<string>()
+  const run = async(action: () => Promise<void>, errorText: string) => {
+    if (activeJobs.size) return
+    activeJobs.add(errorText)
+    try {
+      await action()
+    } catch {
+      void dialog({ message: errorText })
+    } finally {
+      activeJobs.delete(errorText)
+    }
+  }
+
+  const handleExportList = async(listInfo: LX.List.MyListInfo) => {
     if (!listInfo) return
-    void openSaveDir({
-      title: t('lists__export_part_desc'),
-      defaultPath: `lx_list_part_${filterFileName(listInfo.name)}.lxmc`,
-    }).then(async result => {
+    return run(async() => {
+      const result = await openSaveDir({
+        title: t('lists__export_part_desc'),
+        defaultPath: `lx_list_part_${filterFileName(listInfo.name)}.lxmc`,
+      })
       if (result.canceled || !result.filePath) return
-      void window.lx.worker.main.saveLxConfigFile(result.filePath, {
+      await window.lx.worker.main.saveLxConfigFile(result.filePath, {
         type: 'playListPart_v2',
         data: { ...toRaw(listInfo), list: toRaw(await getListMusics(listInfo.id)) },
       })
-    })
+    }, t('setting__backup_export_failed'))
   }
-  const handleImportList = (listInfo: LX.List.MyListInfo, index: number) => {
-    void showSelectDialog({
-      title: t('lists__import_part_desc'),
-      properties: ['openFile'],
-      filters: [
-        { name: 'Play List Part', extensions: ['json', 'lxmc'] },
-        { name: 'All Files', extensions: ['*'] },
-      ],
-    }).then(async result => {
+  const handleImportList = async(listInfo: LX.List.MyListInfo, index: number) => {
+    return run(async() => {
+      const result = await showSelectDialog({
+        title: t('lists__import_part_desc'),
+        properties: ['openFile'],
+        filters: [
+          { name: 'Play List Part', extensions: ['json', 'lxmc'] },
+          { name: 'All Files', extensions: ['*'] },
+        ],
+      })
       if (result.canceled) return
       const filePath = result.filePaths[0]
       if (!filePath) return
-      let configData: any
-      try {
-        configData = await window.lx.worker.main.readLxConfigFile(filePath)
-      } catch (error) {
-        return
-      }
+      const configData = await window.lx.worker.main.readLxConfigFile(filePath)
+      const rawCount = configData?.data?.list?.length
       let listData: LX.ConfigFile.MyListInfoPart['data']
       switch (configData.type) {
         case 'playListPart':
@@ -58,6 +70,7 @@ export default () => {
           return
       }
 
+      if (!Array.isArray(listData.list) || !listData.id || typeof listData.name !== 'string' || (rawCount && !listData.list.length)) throw Error('Invalid playlist')
       const targetList = [defaultList, loveList, ...userLists].find(l => l.id == listData.id)
       if (targetList) {
         const confirm = await dialog.confirm({
@@ -72,7 +85,7 @@ export default () => {
             case loveList.id:
               break
             default:
-              void updateUserList([
+              await updateUserList([
                 {
                   name: listData.name,
                   id: listData.id,
@@ -83,23 +96,23 @@ export default () => {
               ])
               break
           }
-          void overwriteListMusics({
+          await overwriteListMusics({
             listId: listData.id,
-            musicInfos: listData.list.map(m => fixNewMusicInfoQuality(m)),
+            musicInfos: listData.list,
           })
           return
         }
         listData.id += `__${Date.now()}`
       }
-      void createUserList({
+      await createUserList({
+        list: listData.list,
         position: index,
         name: listData.name,
         id: listData.id,
         source: (listData as LX.List.UserListInfo).source,
         sourceListId: (listData as LX.List.UserListInfo).sourceListId,
       })
-      void addListMusics(listData.id, listData.list.map(m => fixNewMusicInfoQuality(m)))
-    })
+    }, t('setting__backup_import_failed'))
   }
 
   return {

@@ -1,3 +1,5 @@
+// Modified by Sonar Hub contributors, 2026-12-16. See NOTICE.
+import { musicBatchLookup } from '@common/utils/musicBatch'
 import { markRaw, markRawList, toRaw } from '@common/utils/vueTools'
 import {
   allMusicList,
@@ -108,9 +110,9 @@ const overwriteUserList = (lists: LX.List.UserListInfo[]) => {
 
 export const listDataOverwrite = ({ defaultList, loveList, userList, tempList }: MakeOptional<LX.List.ListDataFull, 'tempList'>): string[] => {
   const updatedListIds: string[] = []
-  const newUserIds: string[] = []
+  const newUserIds = new Set<string>()
   const newUserListInfos = userList.map(({ list, ...listInfo }) => {
-    newUserIds.push(listInfo.id)
+    newUserIds.add(listInfo.id)
     if (allMusicList.has(listInfo.id)) {
       overwriteMusicList(listInfo.id, list)
       updatedListIds.push(listInfo.id)
@@ -118,7 +120,7 @@ export const listDataOverwrite = ({ defaultList, loveList, userList, tempList }:
     return listInfo
   })
   for (const list of userLists) {
-    if (!allMusicList.has(list.id) || newUserIds.includes(list.id)) continue
+    if (!allMusicList.has(list.id) || newUserIds.has(list.id)) continue
     removeMusicList(list.id)
     updatedListIds.push(list.id)
   }
@@ -267,21 +269,28 @@ export const listMusicRemove = (listId: string, ids: string[]): string[] => {
 
 export const listMusicUpdateInfo = (musicInfos: LX.List.ListActionMusicUpdate): string[] => {
   const updateListIds = new Set<string>()
-  for (const { id, musicInfo } of musicInfos) {
+  for (let offset = 0; offset < musicInfos.length;) {
+    const first = offset
+    const id = musicInfos[first].id
+    do { offset++ } while (offset < musicInfos.length && musicInfos[offset].id === id)
     const targetList = allMusicList.get(id)
-    if (!targetList) continue
-    const index = targetList.findIndex(l => l.id == musicInfo.id)
-    if (index < 0) continue
-    const info: LX.Music.MusicInfo = { ...targetList[index] }
-    Object.assign(info, {
-      name: musicInfo.name,
-      singer: musicInfo.singer,
-      source: musicInfo.source,
-      interval: musicInfo.interval,
-      meta: musicInfo.meta,
-    })
-    targetList.splice(index, 1, markRaw(info))
-    updateListIds.add(id)
+    if (!targetList?.length) continue
+    const indexOf = musicBatchLookup(targetList, offset - first)
+    for (let j = first; j < offset; j++) {
+      const musicInfo = musicInfos[j].musicInfo
+      const index = indexOf(musicInfo.id)
+      if (index < 0) continue
+      const info: LX.Music.MusicInfo = { ...targetList[index] }
+      Object.assign(info, {
+        name: musicInfo.name,
+        singer: musicInfo.singer,
+        source: musicInfo.source,
+        interval: musicInfo.interval,
+        meta: musicInfo.meta,
+      })
+      targetList[index] = markRaw(info)
+      updateListIds.add(id)
+    }
   }
   return Array.from(updateListIds)
 }

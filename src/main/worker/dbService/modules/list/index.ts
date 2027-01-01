@@ -1,4 +1,5 @@
 // Modified by Sonar Hub contributors, 2026-12-12. See NOTICE.
+import { musicBatchLookup } from '@common/utils/musicBatch'
 import { LIST_IDS } from '@common/constants'
 import { arrPush, arrPushByPosition, arrUnshift } from '@common/utils/common'
 import {
@@ -314,16 +315,24 @@ export const musicsUpdate = (musicInfos: LX.List.ListActionMusicUpdate) => {
       order: 0,
     }
   }))
-  for (const { id, musicInfo } of musicInfos) {
+  for (let offset = 0; offset < musicInfos.length;) {
+    const first = offset
+    const id = musicInfos[first].id
+    do { offset++ } while (offset < musicInfos.length && musicInfos[offset].id === id)
     const targetList = musicLists.get(id)
-    if (targetList == null) continue
-    const targetMusic = targetList.find(item => item.id == musicInfo.id)
-    if (!targetMusic) continue
-    targetMusic.name = musicInfo.name
-    targetMusic.singer = musicInfo.singer
-    targetMusic.source = musicInfo.source
-    targetMusic.interval = musicInfo.interval
-    targetMusic.meta = musicInfo.meta
+    if (!targetList?.length) continue
+    const indexOf = musicBatchLookup(targetList, offset - first)
+    for (let j = first; j < offset; j++) {
+      const musicInfo = musicInfos[j].musicInfo
+      const index = indexOf(musicInfo.id)
+      if (index < 0) continue
+      const targetMusic = targetList[index]
+      targetMusic.name = musicInfo.name
+      targetMusic.singer = musicInfo.singer
+      targetMusic.source = musicInfo.source
+      targetMusic.interval = musicInfo.interval
+      targetMusic.meta = musicInfo.meta
+    }
   }
 }
 

@@ -6,6 +6,7 @@ import { initWindowSize, minHeight, minWidth } from './utils'
 import { mainSend } from '@common/mainIpc'
 import { encodePath } from '@common/utils/electron'
 import { applyCsp } from '@main/utils/csp'
+import { bindWindowApplicationIcon, getApplicationIconPath } from '../applicationIcon'
 
 // require('./event')
 // require('./rendererEvent')
@@ -124,7 +125,7 @@ export const createWindow = () => {
     transparent: true,
     hasShadow: false,
     // enableRemoteModule: false,
-    ...(isWin ? { icon: path.join(global.staticPath, 'images', 'sonar-app.png') } : {}),
+    ...(isWin ? { icon: getApplicationIconPath(global.staticPath, global.lx.appSetting['common.applicationIcon']) } : {}),
     resizable: isWin,
     minimizable: false,
     maximizable: false,
@@ -154,6 +155,7 @@ export const createWindow = () => {
   const winURL = process.env.NODE_ENV !== 'production' ? 'http://localhost:9086/lyric.html' : `file://${path.join(encodePath(__dirname), 'lyric.html')}`
   void browserWindow.loadURL(winURL + `?os=${getPlatform()}&dark=${shouldUseDarkColors}&theme=${encodeURIComponent(JSON.stringify(theme))}`)
 
+  if (isWin) bindWindowApplicationIcon(browserWindow)
   winEvent()
   // browserWindow.webContents.openDevTools()
   global.lx.event_app.desktop_lyric_window_created(browserWindow)

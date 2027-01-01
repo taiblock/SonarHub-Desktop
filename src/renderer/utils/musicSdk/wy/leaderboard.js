@@ -1,6 +1,7 @@
 import { weapi } from './utils/crypto'
 import { httpFetch } from '../../request'
 import musicDetailApi from './musicDetail'
+import { chartError, responseBody, validId } from './chartResponse'
 
 const topList = [{ id: 'wy__19723756', name: '飙升榜', bangid: '19723756' },
   { id: 'wy__3779629', name: '新歌榜', bangid: '3779629' },
@@ -165,40 +166,28 @@ export default {
       source: 'wy',
     }
   },
-  async getList(bangid, page, retryNum = 0) {
-    if (++retryNum > 6) return Promise.reject(new Error('try max num'))
-    // console.log(bangid)
-    let resp
-    try {
-      resp = await this.getData(bangid)
-    } catch (err) {
-      if (err.message == 'try max num') {
-        throw err
-      } else {
-        return this.getList(bangid, page, retryNum)
-      }
+  async getList(bangid, page) {
+    if (!validId(bangid)) throw chartError()
+    const body = await responseBody(this.getData(bangid))
+    const { playlist, privileges } = body
+    if (!playlist || (playlist.id != null && String(playlist.id) !== String(bangid))) throw chartError()
+
+    const { trackIds, tracks, trackCount } = playlist
+    const entries = trackIds ?? tracks
+    if (!Array.isArray(entries)) throw chartError()
+    const ids = [...new Set(entries.map(item => item?.id).filter(validId).map(Number))]
+    if (!ids.length && (entries.length || tracks?.length || Number(trackCount) > 0)) throw chartError()
+    if (trackIds == null && Number(trackCount) > ids.length) throw chartError()
+
+    // The playlist may already contain the complete, permitted metadata. Only accept
+    // songs from the requested chart, in chart order, with a matching privilege row.
+    let list = musicDetailApi.filterList({ songs: tracks, privileges }, ids)
+    if (list.length !== ids.length) {
+      if (!Array.isArray(trackIds)) throw chartError()
+      list = (await musicDetailApi.getList(ids)).list
+      if (!list.length) throw chartError()
     }
-    if (resp.statusCode !== 200 || resp.body.code !== 200) return this.getList(bangid, page, retryNum)
-    // console.log(resp.body)
-    let musicDetail
-    try {
-      musicDetail = await musicDetailApi.getList(resp.body.playlist.trackIds.map(trackId => trackId.id))
-    } catch (err) {
-      console.log(err)
-      if (err.message == 'try max num') {
-        throw err
-      } else {
-        return this.getList(bangid, page, retryNum)
-      }
-    }
-    // console.log(musicDetail)
-    return {
-      total: musicDetail.list.length,
-      list: musicDetail.list,
-      limit: this.limit,
-      page,
-      source: 'wy',
-    }
+    return { total: list.length, list, limit: this.limit, page, source: 'wy' }
   },
 
   getDetailPageUrl(id) {

@@ -2,7 +2,9 @@
 <!-- Modified by lx-optimize on 2026-11-23 -->
 <template>
   <!-- The mobile tile is generated from the same shape as the Windows icon and tray. -->
+  <img v-if="isWin && !iconStyle" :class="$style.mark" :src="src" :width="size" :height="size" alt="" draggable="false" data-sonar-app-mark>
   <svg
+    v-else
     :class="$style.mark"
     viewBox="0 0 24 24"
     :width="size"
@@ -78,6 +80,8 @@
 
 <script setup>
 import { sonarBrand } from './sonarBrand'
+import { isWin } from '@common/utils'
+import { applicationIconUrl } from '@common/appIcon'
 import { computed } from '@common/utils/vueTools'
 import { appSetting } from '@renderer/store/setting'
 
@@ -94,11 +98,14 @@ const props = defineProps({
 })
 
 const style = computed(() => props.iconStyle ?? appSetting['common.iconStyle'] ?? 'sonar')
+const src = computed(() => applicationIconUrl(appSetting['common.applicationIcon']))
 </script>
 
 <style lang="less" module>
 .mark {
   flex: none;
   display: block;
+  object-fit: contain;
+  flex-shrink: 0;
 }
 </style>

@@ -1,17 +1,23 @@
 <!-- Modified by Sonar Hub contributors, 2026-12-12. See NOTICE. -->
 <!-- Modified by lx-optimize on 2026-11-21 -->
 <template>
-  <div :class="$style.menu">
-    <ul :class="$style.list" role="toolbar">
-      <li v-for="item in menus" :key="item.to" :class="[$style.navItem, { [$style.footerItem]: item.footer }]" role="presentation">
-        <router-link :class="[$style.link, {[$style.active]: $route.meta.name == item.name}]" role="tab" :aria-selected="$route.meta.name == item.name" :to="item.to" :aria-label="item.tips" :title="item.tips">
-          <span :class="$style.iconBox">
-            <nav-icon :name="item.icon" />
-          </span>
+  <nav :class="$style.menu" aria-label="Sonar Hub">
+    <ul :class="$style.list">
+      <li v-for="item in menus" :key="item.to" :class="[$style.navItem, { [$style.footerItem]: item.footer }]">
+        <router-link v-slot="{ href, navigate }" :to="item.to" custom>
+          <a
+            :href="href" :class="[$style.link, { [$style.active]: $route.meta.name == item.name }]"
+            :aria-current="$route.meta.name == item.name ? 'page' : undefined"
+            :aria-label="item.tips" :title="item.tips" @click="navigate"
+          >
+            <span :class="$style.iconBox" aria-hidden="true">
+              <nav-icon :name="item.icon" />
+            </span>
+          </a>
         </router-link>
       </li>
     </ul>
-  </div>
+  </nav>
 </template>
 
 <script lang="ts">

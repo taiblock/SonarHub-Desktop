@@ -1,7 +1,7 @@
 {
   "_modified": "Modified by Sonar Hub contributors, 2026-12-12. See NOTICE.",
   "name": "sonar-hub",
-  "version": "2.12.6",
+  "version": "2.12.6-recommend.catalog.rc9",
   "description": "音枢 Sonar Hub · Windows 音乐播放器",
   "main": "./dist/main.js",
   "scripts": {

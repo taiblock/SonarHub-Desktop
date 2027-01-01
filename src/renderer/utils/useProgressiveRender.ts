@@ -34,14 +34,6 @@ export default <T>(source: Ref<readonly T[]>, options: Options = {}) => {
     if (len < shown.value) shown.value = Math.min(batch, len)
   })
 
-  // 数据源身份变化（例如从队列 A 切到等长的 B）不能继承 A 已挂载的批次。
-  // 调用方传入 sourceKey 时才启用，避免「播放历史里新增一条」被误判成切数据集。
-  if (options.key) {
-    watch(options.key, () => {
-      shown.value = batch
-      scheduled = false
-    })
-  }
 
   const sentinel = ref<HTMLElement | null>(null)
   let io: IntersectionObserver | null = null
@@ -54,31 +46,48 @@ export default <T>(source: Ref<readonly T[]>, options: Options = {}) => {
     shown.value = Math.min(shown.value + batch, source.value.length)
   }
 
+  const cancelPending = () => {
+    if (frameA) cancelAnimationFrame(frameA)
+    if (frameB) cancelAnimationFrame(frameB)
+    frameA = frameB = 0
+    scheduled = false
+  }
+
   const attach = (el: HTMLElement | null) => {
+    cancelPending()
     io?.disconnect()
     io = null
-    if (el == null) return
-    io = new IntersectionObserver(entries => {
-      if (!entries.some(entry => entry.isIntersecting)) return
+    if (el == null || disposed) return
+    const observer = new IntersectionObserver(entries => {
+      if (observer !== io || disposed || !entries.some(entry => entry.isIntersecting)) return
       if (scheduled || shown.value >= source.value.length) return
       scheduled = true
       // 双 rAF：等本批渲染落帧再补下一批 —— 连续同步挂载会把多批挤进同一帧
       frameA = requestAnimationFrame(() => {
-        if (disposed) return
+        frameA = 0
+        if (disposed || observer !== io) return
         frameB = requestAnimationFrame(() => {
+          frameB = 0
           scheduled = false
-          if (!disposed) loadMore()
+          if (!disposed && observer === io) loadMore()
         })
       })
     }, { rootMargin: '400px 0px' })
-    io.observe(el)
+    io = observer
+    observer.observe(el)
   }
 
+  // A queued callback from the old list must not mount rows in the new one.
+  if (options.key) {
+    watch(options.key, () => {
+      shown.value = batch
+      attach(sentinel.value)
+    })
+  }
   watch(sentinel, attach, { immediate: true })
   onBeforeUnmount(() => {
     disposed = true
-    cancelAnimationFrame(frameA)
-    cancelAnimationFrame(frameB)
+    cancelPending()
     io?.disconnect()
     io = null
   })

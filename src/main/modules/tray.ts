@@ -12,11 +12,14 @@ import {
 } from './winMain'
 import { quitApp } from '@main/app'
 import { TRAY_AUTO_ID } from '@common/constants'
+import { normalizeApplicationIcon } from '@common/appIcon'
+import { getApplicationIconPath } from './applicationIcon'
 
 let tray: Electron.Tray | null
 let isEnableTray: boolean = false
 let themeId: number
 let iconStyle: string
+let applicationIcon: string
 let isShowStatusBarLyric: boolean = false
 
 const playerState = {
@@ -34,6 +37,7 @@ const watchConfigKeys = [
   'tray.themeId',
   'tray.enable',
   'common.iconStyle',
+  'common.applicationIcon',
   'player.isShowStatusBarLyric',
   'common.langId',
 ] satisfies Array<keyof LX.AppSetting>
@@ -173,6 +177,10 @@ const getIconPath = (id: number) => {
     ? global.lx.theme.shouldUseDarkColors
       ? themeList[0] : themeList[2]
     : themeList.find(item => item.id === id) ?? themeList[0]
+  if (isWin) {
+    const variant = theme.id === 1 ? 'tray' : theme.id === 2 ? 'ink' : 'paper'
+    return getApplicationIconPath(global.staticPath, global.lx.appSetting['common.applicationIcon'], variant)
+  }
   const suffix = getStyleSuffix()
   // PNG scale variants can be read inside ASAR on all platforms without a native ICO path.
   const extension = isWin && suffix !== '_sonar' ? '.ico' : '.png'
@@ -362,6 +370,11 @@ const setTip = () => {
 }
 
 const init = () => {
+  const nextIcon = normalizeApplicationIcon(global.lx.appSetting['common.applicationIcon'])
+  if (isWin && applicationIcon !== nextIcon) {
+    applicationIcon = nextIcon
+    if (tray && !tray.isDestroyed()) setTrayImage(global.lx.appSetting['tray.themeId'])
+  }
   // 图标风格换了要重设一次 image：文件名不同，托盘不会自己重读
   if (iconStyle !== global.lx.appSetting['common.iconStyle']) {
     iconStyle = global.lx.appSetting['common.iconStyle']

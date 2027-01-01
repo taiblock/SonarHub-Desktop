@@ -79,21 +79,29 @@ export const addEntry = (entry: PlayHistoryEntry): void => {
   scheduleFlush()
 }
 
-export const removeEntry = (id: string): void => {
-  const db = readDb()
-  const before = db.entries.length
-  db.entries = db.entries.filter(e => e.id !== id)
-  // totalPlays 不动：删掉一行展示记录，不等于「你没听过这首歌」
-  if (db.entries.length !== before) {
-    dirty = true
-    flushHistory()
-  }
+// Destructive edits are durable before acknowledgment. Keep the previous cache
+// (including pending append events) if the store's atomic replace fails.
+const commitEdit = (next: PlayHistoryDb): void => {
+  next.updatedAt = Date.now()
+  store().set('db', next)
+  cache = next
+  dirty = false
+  if (flushTimer != null) clearTimeout(flushTimer)
+  flushTimer = null
 }
 
+export const removeEntries = (ids: readonly string[]): void => {
+  if (!Array.isArray(ids) || ids.some(id => typeof id !== 'string')) throw new TypeError('Invalid history selection')
+  const selected = new Set(ids)
+  const db = readDb()
+  const remaining = db.entries.filter(e => !selected.has(e.id))
+  if (remaining.length !== db.entries.length) commitEdit({ ...db, entries: remaining })
+}
+
+export const removeEntry = (id: string): void => { removeEntries([id]) }
+
 export const clearHistory = (): void => {
-  cache = { entries: [], totalPlays: 0, updatedAt: 0 }
-  dirty = true
-  flushHistory()
+  commitEdit({ entries: [], totalPlays: 0, updatedAt: 0 })
 }
 
 /**

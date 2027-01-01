@@ -1,5 +1,6 @@
 // Modified by Sonar Hub contributors, 2026-12-12. Upstream attribution: NOTICE.
 import { getPlatformEnv } from './platformEnv'
+import { DEFAULT_APPLICATION_ICON } from './appIcon'
 
 // AT-013：原来这里 `import path from 'node:path'` / `os from 'node:os'` 并直接读 process.platform。
 // 这三个在 Android WebView 里都不存在，而默认设置是渲染层最先加载的模块 —— 拿掉这层依赖之后，
@@ -31,6 +32,7 @@ const defaultSetting: LX.AppSetting = {
   'common.playBarProgressStyle': 'mini',
   'common.playBarPlayBtnsPosition': 'right',
   'common.iconStyle': 'sonar',
+  'common.applicationIcon': DEFAULT_APPLICATION_ICON,
   'common.sourceRepos': '',
   'common.sourceRepoAuto': false,
   'common.sourceInstallOrigins': '',

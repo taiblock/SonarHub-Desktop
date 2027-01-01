@@ -1,6 +1,6 @@
 <!-- Modified by Sonar Hub contributors, 2026-12-12. See NOTICE. -->
 <template>
-  <button
+  <button data-sonar-action
     :class="[$style.btn, {[$style.min]: min}, {[$style.outline]: outline}]"
     tabindex="0"
     :disabled="disabled"

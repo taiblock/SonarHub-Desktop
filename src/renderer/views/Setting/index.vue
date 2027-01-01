@@ -24,7 +24,7 @@
         <div :class="$style.filter">
           <svg :class="$style.searchIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5" /><path d="m15 15 5 5" /></svg>
           <base-input
-            class="ignore-esc"
+            class="ignore-esc" type="search" :trim="false" :auto-paste="false"
             :class="{ [$style.hasText]: keyword }"
             :placeholder="t('setting_page_search')"
             :aria-label="t('setting_page_search')"
@@ -252,16 +252,17 @@ export default {
     const matchCount = ref(null)
 
     const applyFilter = () => {
-      const k = keyword.value.trim().toLowerCase()
+      const words = keyword.value.normalize('NFKC').trim().toLowerCase().split(/\s+/).filter(Boolean)
       const cards = dom_body_ref.value?.querySelectorAll('[data-setting]') ?? []
-      if (k === '') {
+      if (!words.length) {
         for (const card of cards) card.removeAttribute('data-hidden')
         matchCount.value = null
         return
       }
       let hits = 0
       for (const card of cards) {
-        if (card.textContent.toLowerCase().includes(k)) {
+        const text = card.textContent.normalize('NFKC').toLowerCase()
+        if (words.every(word => text.includes(word))) {
           card.removeAttribute('data-hidden')
           hits++
         } else {
@@ -365,6 +366,7 @@ export default {
    每张卡片是内容面（--color-canvas），靠 1px 描边和 8px 圆角分层。
    这样和 Veriscan 的浅色/深色映射一致（浅：灰页白卡；深：近黑页 #1E2126 卡）。 */
 .page {
+  container: settings-page / inline-size;
   --set-label-w: 160px;                        /* 左列字段名宽度：最长「正在播放歌词活动位置」11 字 */
   --set-col-gap: 14px;
   --set-control-h: max(var(--den-bar-ctrl-h), calc(var(--den-fs-body) * 1.5 + .375rem));
@@ -805,7 +807,7 @@ export default {
     dd:not(:has(h3)):has(> .gap-top),
     dd:not(:has(h3)):has(> div > .gap-top) > div {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
       gap: 4px var(--set-col-gap);
     }
     /* .gap-top 自带 10px 相邻外边距，进网格后与 gap 叠加会变成 14 */
@@ -849,7 +851,7 @@ export default {
          这类长标签在 240 宽里换行，和邻列参差成一团 */
       dd:not(:has(h3)):has(> .gap-top),
       dd:not(:has(h3)):has(> div > .gap-top) > div {
-        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
       }
     }
 
@@ -881,4 +883,54 @@ export default {
   }
 }
 
+
+/* On a narrow settings panel, keep all group tabs reachable without squeezing the search field. */
+@container settings-page (max-width: 38rem) {
+  .head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    height: auto;
+    gap: 0 10px;
+    padding-top: 6px;
+  }
+  .filter { grid-column: 2; grid-row: 1; width: min(100%, 18rem); }
+  .groups { grid-column: 1 / -1; grid-row: 2; margin: 2px 0 0; min-height: max(32px, var(--set-control-h)); }
+  .groupTab { height: auto; padding-inline: 7px; }
+}
+
+.filter input[type='search'] {
+  appearance: none;
+  background: var(--color-raised);
+  border-radius: calc(@radius-control + 3px);
+  &::-webkit-search-cancel-button { display: none; }
+  &:focus { background: var(--color-canvas); outline: 2px solid var(--color-primary); outline-offset: -2px; }
+}
+.cardBody {
+  /* A command has a filled face; a choice keeps a split trailing chevron; text remains an inset field. */
+  button[data-sonar-action] {
+    min-height: var(--set-control-h);
+    box-sizing: border-box;
+    border: 1px solid var(--color-line-strong);
+    border-radius: @radius-control;
+    color: var(--color-button-font);
+    background: var(--color-button-background);
+    &:not(:disabled):hover { background: var(--color-button-background-hover); }
+    &:not(:disabled):active { background: var(--color-button-background-active); }
+    &:disabled { color: var(--color-button-font-disabled); background: var(--color-button-background-disabled); }
+  }
+  button[aria-haspopup='listbox'] {
+    min-height: var(--set-control-h);
+    border-color: var(--color-line-strong);
+    background: var(--color-canvas);
+    :global(.icon) { border-inline-start: 1px solid var(--color-line); padding-inline-start: 7px; }
+    &[aria-expanded='true'] { border-color: var(--color-primary); }
+  }
+  :is(button, input, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: -2px;
+  }
+  :is(input, button):disabled { cursor: default; }
+  [aria-invalid='true'] { border-style: dashed; border-width: 2px; }
+}
 </style>

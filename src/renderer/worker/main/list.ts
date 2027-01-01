@@ -1,8 +1,9 @@
+// Modified by Sonar Hub contributors, 2026-12-16. See NOTICE.
 // import { throttle } from '@common/utils'
 
 import { SPLIT_CHAR } from '@common/constants'
 import { filterFileName, sortInsert, similar, arrPushByPosition, arrShuffle } from '@common/utils/common'
-import { joinPath, saveStrToFile } from '@common/utils/nodejs'
+import { joinPath, saveTextChunks } from '@common/utils/nodejs'
 import { createLocalMusicInfo } from '@renderer/utils/music'
 
 
@@ -39,14 +40,33 @@ export const filterMusicList = async({ playedList, listId, list, playerMusicInfo
 }) => {
   let playerIndex = -1
 
-  let canPlayList: Array<LX.Music.MusicInfo | LX.Download.ListItem> = []
-  const filteredPlayedList = playedList.filter(pmInfo => pmInfo.listId == listId && !pmInfo.isTempPlay).map(({ musicInfo }) => musicInfo)
+  const canPlayList: Array<LX.Music.MusicInfo | LX.Download.ListItem> = []
+  // Each history item consumes a single occurrence. Preserve old numeric IDs.
+  const useLegacy = !!playedList.length && (playedList.some(m => m.listId == listId && !m.isTempPlay && typeof m.musicInfo.id != 'string') ||
+    list.some(m => typeof m.id != 'string'))
+  const playedCounts = new Map<string, number>()
+  const legacyIds: string[] = []
+  for (const entry of playedList) {
+    if (entry.listId != listId || entry.isTempPlay) continue
+    const id = entry.musicInfo.id
+    if (useLegacy) legacyIds.push(id)
+    else playedCounts.set(id, (playedCounts.get(id) ?? 0) + 1)
+  }
+  const bySong = dislikeInfo.musicNames.size > 0
+  const bySinger = dislikeInfo.singerNames.size > 0
+  const byPair = dislikeInfo.names.size > 0
+  const checkDislike = bySong || bySinger || byPair
+  const normalize = (text: string = '') => {
+    if (!text) return ''
+    if (text.includes(SPLIT_CHAR.DISLIKE_NAME)) text = text.replaceAll(SPLIT_CHAR.DISLIKE_NAME, SPLIT_CHAR.DISLIKE_NAME_ALIAS)
+    return text.toLocaleLowerCase().trim()
+  }
   const hasDislike = (info: LX.Music.MusicInfo) => {
-    const name = info.name?.replaceAll(SPLIT_CHAR.DISLIKE_NAME, SPLIT_CHAR.DISLIKE_NAME_ALIAS).toLocaleLowerCase().trim() ?? ''
-    const singer = info.singer?.replaceAll(SPLIT_CHAR.DISLIKE_NAME, SPLIT_CHAR.DISLIKE_NAME_ALIAS).toLocaleLowerCase().trim() ?? ''
-
-    return dislikeInfo.musicNames.has(name) || dislikeInfo.singerNames.has(singer) ||
-      dislikeInfo.names.has(`${name}${SPLIT_CHAR.DISLIKE_NAME}${singer}`)
+    const name = bySong || byPair ? normalize(info.name) : ''
+    if (bySong && dislikeInfo.musicNames.has(name)) return true
+    const singer = bySinger || byPair ? normalize(info.singer) : ''
+    if (bySinger && dislikeInfo.singerNames.has(singer)) return true
+    return byPair && dislikeInfo.names.has(name + SPLIT_CHAR.DISLIKE_NAME + singer)
   }
 
   let isDislike = false
@@ -54,22 +74,32 @@ export const filterMusicList = async({ playedList, listId, list, playerMusicInfo
     // if (!assertApiSupport(s.source)) return false
     if ('progress' in s) {
       if (!s.isComplate) return false
-    } else if (hasDislike(s)) {
+    } else if (checkDislike && hasDislike(s)) {
       if (s.id != playerMusicInfo?.id) return false
       isDislike = true
     }
 
     canPlayList.push(s)
 
-    let index = filteredPlayedList.findIndex(m => m.id == s.id)
-    if (index > -1) {
-      filteredPlayedList.splice(index, 1)
+    if (useLegacy) {
+      const match = legacyIds.findIndex(id => id == s.id)
+      if (match < 0) return true
+      legacyIds.splice(match, 1)
       return false
     }
-    return true
+    const remaining = playedCounts.get(s.id)
+    if (!remaining) return true
+    if (remaining === 1) playedCounts.delete(s.id)
+    else playedCounts.set(s.id, remaining - 1)
+    return false
   })
   if (playerMusicInfo) {
     if (isDislike) {
+      // If history already removed the current song, splice(-1) would
+      // discard an unrelated track (or restart the cycle one song early).
+      if (filteredList.length && !filteredList.some(m => m.id == playerMusicInfo.id)) {
+        return { filteredList, canPlayList, playerIndex }
+      }
       if (filteredList.length <= 1) {
         filteredList.splice(0, 1)
         if (canPlayList.length > 1) {
@@ -105,93 +135,57 @@ export const filterMusicList = async({ playedList, listId, list, playerMusicInfo
   }
 }
 
-const getIntv = (musicInfo: LX.Music.MusicInfo) => {
-  if (!musicInfo.interval) return 0
-  // if (musicInfo._interval) return musicInfo._interval
-  let intvArr = musicInfo.interval.split(':')
-  let intv = 0
-  let unit = 1
-  while (intvArr.length) {
-    intv += parseInt(intvArr.pop()!) * unit
-    unit *= 60
-  }
-  return intv
-}
-
 export type SortFieldName = 'name' | 'singer' | 'albumName' | 'interval' | 'source'
 export type SortFieldType = 'up' | 'down' | 'random'
-/**
- * 排序歌曲
- * @param list 歌曲列表
- * @param sortType 排序类型
- * @param fieldName 排序字段
- * @param localeId 排序语言
- * @returns
- */
+
 export const sortListMusicInfo = async(list: LX.Music.MusicInfo[], sortType: SortFieldType, fieldName: SortFieldName, localeId: string) => {
-  // console.log(sortType, fieldName, localeId)
-  // const locale = new Intl.Locale(localeId)
-  switch (sortType) {
-    case 'random':
-      arrShuffle(list)
-      break
-    case 'up':
-      if (fieldName == 'interval') {
-        list.sort((a, b) => {
-          if (a.interval == null) {
-            return b.interval == null ? 0 : -1
-          } else return b.interval == null ? 1 : getIntv(a) - getIntv(b)
-        })
-      } else {
-        switch (fieldName) {
-          case 'name':
-          case 'singer':
-          case 'source':
-            list.sort((a, b) => {
-              if (a[fieldName] == null) {
-                return b[fieldName] == null ? 0 : -1
-              } else return b[fieldName] == null ? 1 : a[fieldName].localeCompare(b[fieldName], localeId)
-            })
-            break
-          case 'albumName':
-            list.sort((a, b) => {
-              if (a.meta.albumName == null) {
-                return b.meta.albumName == null ? 0 : -1
-              } else return b.meta.albumName == null ? 1 : a.meta.albumName.localeCompare(b.meta.albumName, localeId)
-            })
-            break
-        }
-      }
-      break
-    case 'down':
-      if (fieldName == 'interval') {
-        list.sort((a, b) => {
-          if (a.interval == null) {
-            return b.interval == null ? 0 : 1
-          } else return b.interval == null ? -1 : getIntv(b) - getIntv(a)
-        })
-      } else {
-        switch (fieldName) {
-          case 'name':
-          case 'singer':
-          case 'source':
-            list.sort((a, b) => {
-              if (a[fieldName] == null) {
-                return b[fieldName] == null ? 0 : 1
-              } else return b[fieldName] == null ? -1 : b[fieldName].localeCompare(a[fieldName], localeId)
-            })
-            break
-          case 'albumName':
-            list.sort((a, b) => {
-              if (a.meta.albumName == null) {
-                return b.meta.albumName == null ? 0 : 1
-              } else return b.meta.albumName == null ? -1 : b.meta.albumName.localeCompare(a.meta.albumName, localeId)
-            })
-            break
-        }
-      }
-      break
+  if (sortType === 'random') {
+    arrShuffle(list)
+    return list
   }
+  if (sortType !== 'up' && sortType !== 'down') return list
+  const descending = sortType === 'down'
+  const large = list.length >= 64
+  if (fieldName === 'interval') {
+    // Reuse exact legacy parse results for repeated labels in this sort only.
+    // A large catalogue with all unique labels cannot grow this map unbounded.
+    const cache = large ? new Map<string, number>() : null
+    const read = (value: string) => {
+      if (!value) return 0
+      const cached = cache?.get(value)
+      if (cached !== undefined) return cached
+      const parts = value.split(':')
+      let seconds = 0
+      let unit = 1
+      while (parts.length) {
+        seconds += parseInt(parts.pop()!) * unit
+        unit *= 60
+      }
+      if (cache && cache.size < 4096) cache.set(value, seconds)
+      return seconds
+    }
+    list.sort((a, b) => {
+      const left = descending ? b.interval : a.interval
+      const right = descending ? a.interval : b.interval
+      if (left == null) return right == null ? 0 : -1
+      return right == null ? 1 : read(left) - read(right)
+    })
+    return list
+  }
+  if (fieldName !== 'name' && fieldName !== 'singer' && fieldName !== 'source' && fieldName !== 'albumName') return list
+  const key = (row: LX.Music.MusicInfo) => fieldName === 'albumName' ? row.meta.albumName : row[fieldName]
+  // Reusing a collator avoids an ICU setup per localeCompare. Older runtimes
+  // without it and short lists follow the same string method as before.
+  let compare: ((a: string, b: string) => number) | undefined
+  list.sort((a, b) => {
+    const left = key(descending ? b : a)
+    const right = key(descending ? a : b)
+    if (left == null) return right == null ? 0 : -1
+    if (right == null) return 1
+    if (typeof left !== 'string' || !large || typeof Intl === 'undefined' || typeof Intl.Collator !== 'function') return left.localeCompare(right, localeId)
+    compare ??= new Intl.Collator(localeId).compare
+    return compare(left, right)
+  })
   return list
 }
 
@@ -317,51 +311,78 @@ export const createLocalMusicInfos = async(filePaths: string[]): Promise<LX.Musi
   return list
 }
 
-/**
- * 导出列表到txt文件
- * @param savePath 保存路径
- * @param lists 列表数据
- * @param isMerge 是否合并
- */
-export const exportPlayListToText = async(savePath: string, lists: Array<LX.List.MyDefaultListInfoFull | LX.List.MyLoveListInfoFull | LX.List.UserListInfoFull>, isMerge: boolean) => {
-  const iconv = (await import('iconv-lite')).default
-
-  if (isMerge) {
-    await saveStrToFile(savePath,
-      iconv.encode(lists.map(l => l.list.map(m => `${m.name}  ${m.singer}  ${m.meta.albumName ?? ''}`).join('\n')).join('\n\n'), 'utf8', { addBOM: true }))
-  } else {
-    for await (const list of lists) {
-      await saveStrToFile(joinPath(savePath, `lx_list_${filterFileName(list.name)}.txt`),
-        iconv.encode(list.list.map(m => `${m.name}  ${m.singer}  ${m.meta.albumName ?? ''}`).join('\n'), 'utf8', { addBOM: true }))
-    }
+// Resolve collisions after filename filtering and case-folding for Windows.
+const exportFileName = (dir: string, extension: string) => {
+  const used = new Set<string>()
+  const next = new Map<string, number>()
+  return (name: string) => {
+    const stem = 'lx_list_' + (filterFileName(name) || 'playlist')
+    const key = stem.toLowerCase()
+    let number = next.get(key) ?? 1
+    let candidate: string
+    do {
+      candidate = number === 1 ? stem : stem + ' (' + number + ')'
+      number++
+    } while (used.has(candidate.toLowerCase()))
+    used.add(candidate.toLowerCase())
+    next.set(key, number)
+    return joinPath(dir, candidate + extension)
   }
 }
 
-/**
- * 导出列表到csv文件
- * @param savePath 保存路径
- * @param lists 列表数据
- * @param isMerge 是否合并
- * @param header 表头名称
- */
-export const exportPlayListToCSV = async(savePath: string,
-  lists: Array<LX.List.MyDefaultListInfoFull | LX.List.MyLoveListInfoFull | LX.List.UserListInfoFull>,
-  isMerge: boolean,
-  header: string) => {
-  const iconv = (await import('iconv-lite')).default
+type ExportList = LX.List.MyDefaultListInfoFull | LX.List.MyLoveListInfoFull | LX.List.UserListInfoFull
 
-  const filterStr = (str: string) => {
-    if (!str) return ''
-    str = str.replace(/"/g, '""')
-    if (str.includes(',')) str = `"${str}"`
-    return str
-  }
-
-  if (isMerge) {
-    await saveStrToFile(savePath, iconv.encode(header + lists.map(l => l.list.map(m => `${filterStr(m.name)},${filterStr(m.singer)},${filterStr(m.meta.albumName ?? '')}`).join('\n')).join('\n'), 'utf8', { addBOM: true }))
-  } else {
-    for await (const list of lists) {
-      await saveStrToFile(joinPath(savePath, `lx_list_${filterFileName(list.name)}.csv`), iconv.encode(header + list.list.map(m => `${filterStr(m.name)},${filterStr(m.singer)},${filterStr(m.meta.albumName ?? '')}`).join('\n'), 'utf8', { addBOM: true }))
+// One BOM and bounded text batches, irrespective of playlist length.
+// Never split an individual row (including supplementary Unicode characters).
+function* exportChunks(lines: Iterable<string>) {
+  let chunk = '\ufeff'
+  for (const text of lines) {
+    if (chunk.length + text.length > 32768 && chunk) {
+      yield chunk
+      chunk = ''
     }
+    chunk += text
+  }
+  if (chunk) yield chunk
+}
+function* textRecords(lists: ExportList[]) {
+  for (let i = 0; i < lists.length; i++) {
+    if (i) yield '\n\n'
+    const rows = lists[i].list
+    for (let j = 0; j < rows.length; j++) {
+      const m = rows[j]
+      yield (j ? '\n' : '') + m.name + '  ' + m.singer + '  ' + (m.meta.albumName ?? '')
+    }
+  }
+}
+export const exportPlayListToText = async(savePath: string, lists: ExportList[], isMerge: boolean) => {
+  if (isMerge) {
+    await saveTextChunks(savePath, exportChunks(textRecords(lists)))
+  } else {
+    const fileName = exportFileName(savePath, '.txt')
+    for (const list of lists) await saveTextChunks(fileName(list.name), exportChunks(textRecords([list])))
+  }
+}
+
+const csvCell = (value: string) => {
+  if (!value) return ''
+  return /[",\r\n]/.test(value) ? '"' + value.replace(/"/g, '""') + '"' : value
+}
+function* csvRecords(lists: ExportList[], header: string) {
+  yield header
+  let first = true
+  for (const list of lists) {
+    for (const m of list.list) {
+      yield (first ? '' : '\n') + csvCell(m.name) + ',' + csvCell(m.singer) + ',' + csvCell(m.meta.albumName ?? '')
+      first = false
+    }
+  }
+}
+export const exportPlayListToCSV = async(savePath: string, lists: ExportList[], isMerge: boolean, header: string) => {
+  if (isMerge) {
+    await saveTextChunks(savePath, exportChunks(csvRecords(lists, header)))
+  } else {
+    const fileName = exportFileName(savePath, '.csv')
+    for (const list of lists) await saveTextChunks(fileName(list.name), exportChunks(csvRecords([list], header)))
   }
 }

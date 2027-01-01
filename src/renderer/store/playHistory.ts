@@ -126,22 +126,19 @@ export const recordPlay = (music: RecordableMusic | null | undefined): void => {
   })
 }
 
-export const removeHistoryItem = async(id: string): Promise<void> => {
-  try {
-    await removePlayHistory(id)
-    playHistoryState.entries = playHistoryState.entries.filter(e => e.id !== id)
-  } catch (err) {
-    console.log('remove play history failed', err)
-  }
+export const removeHistoryItems = async(ids: string[]): Promise<void> => {
+  const selected = new Set(ids)
+  const records = new Set(playHistoryState.entries.filter(e => selected.has(e.id)))
+  await removePlayHistory([...selected])
+  // A song played again while IPC was in flight is a new event.
+  playHistoryState.entries = playHistoryState.entries.filter(e => !records.has(e))
 }
 
 export const clearAllHistory = async(): Promise<void> => {
-  try {
-    await clearPlayHistory()
-    lastClearedAt = Date.now()
-    playHistoryState.entries = []
-    playHistoryState.totalPlays = 0
-  } catch (err) {
-    console.log('clear play history failed', err)
-  }
+  const records = new Set(playHistoryState.entries)
+  const before = playHistoryState.totalPlays
+  await clearPlayHistory()
+  lastClearedAt = Date.now()
+  playHistoryState.entries = playHistoryState.entries.filter(e => !records.has(e))
+  playHistoryState.totalPlays = Math.max(playHistoryState.entries.length, playHistoryState.totalPlays - before)
 }

@@ -33,8 +33,7 @@ div(:class="[$style.footer, { [$style.capsule]: isImmersive }]" data-p28="bar")
         data-p18="prev"
         @click="handlePrev"
       )
-        svg(version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1024 1024" space="preserve")
-          use(xlink:href="#icon-prevMusic")
+        transport-mark(kind="previous")
       button(
         type="button"
         :class="[$style.playBtn, { [$style.isDisabled]: noMusic }]"
@@ -46,10 +45,7 @@ div(:class="[$style.footer, { [$style.capsule]: isImmersive }]" data-p28="bar")
         data-p18="play"
         @click="handleTogglePlay"
       )
-        svg(v-if="isPlay" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1024 1024" space="preserve")
-          use(xlink:href="#icon-pause")
-        svg(v-else version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1024 1024" space="preserve")
-          use(xlink:href="#icon-play")
+        transport-mark(:kind="isPlay ? 'pause' : 'play'" :size="24")
       button(
         type="button"
         :class="[$style.transportBtn, { [$style.isDisabled]: noMusic }]"
@@ -60,8 +56,7 @@ div(:class="[$style.footer, { [$style.capsule]: isImmersive }]" data-p28="bar")
         data-p18="next"
         @click="handleNext"
       )
-        svg(version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1024 1024" space="preserve")
-          use(xlink:href="#icon-nextMusic")
+        transport-mark(kind="next")
     div(:class="$style.rightGroup" data-p18="tools-right")
       control-btns(group="right")
 </template>
@@ -74,6 +69,7 @@ import { appSetting } from '@renderer/store/setting'
 import usePlayProgress from '@renderer/utils/compositions/usePlayProgress'
 
 import ControlBtns from './components/ControlBtns.vue'
+import TransportMark from '../PlayBar/TransportMark.vue'
 
 // P28：沉浸版式把这条通栏底栏收成悬浮胶囊。默认 classic 时下面所有 capsule 样式都不生效，
 // DOM 与 P18 逐字一致（门禁钉的就是 classic）。
@@ -177,15 +173,16 @@ const handleTogglePlay = () => {
 }
 .transportBtn:not(.isDisabled):hover { background-color: var(--dt-subtle); }
 .playBtn {
-  color: var(--color-content-background);
-  background-color: var(--color-font);
+  color: var(--color-action-ink);
+  background-color: var(--color-action);
   height: 50px;
   width: 50px;
-  box-shadow: 0 5px 14px -6px #08193060;
-  &:not(.isDisabled):hover { background-color: var(--dt-accent); }
+  box-shadow: none;
+  &:not(.isDisabled):hover { background-color: var(--color-action-hover); }
   svg { width: 24px; height: 24px; }
 }
 .isDisabled { cursor: default; opacity: .43; }
+.playBtn.isDisabled { opacity: 1; color: var(--color-button-font-disabled); background-color: var(--color-button-background-disabled); }
 
 @media (max-height: 580px) {
   .footer { padding-bottom: 6px; }

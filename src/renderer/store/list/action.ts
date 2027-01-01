@@ -1,3 +1,4 @@
+// Modified by Sonar Hub contributors, 2026-12-16. See NOTICE.
 // import {  } from '@renderer/utils/ipc'
 
 import { appSetting } from '@renderer/store/setting'
@@ -72,7 +73,7 @@ export const createUserList = async({ name, id = `userlist_${Date.now()}`, list 
       },
     ],
   })
-  if (list) await addListMusics(id, list)
+  if (list.length) await addListMusics(id, list)
 }
 
 

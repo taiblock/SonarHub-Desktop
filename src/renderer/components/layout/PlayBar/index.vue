@@ -76,9 +76,7 @@
           data-p19="prev"
           @click="handlePrev"
         >
-          <svg viewBox="0 0 1024 1024" width="16" height="16" aria-hidden="true" focusable="false">
-            <use xlink:href="#icon-prevMusic" />
-          </svg>
+          <transport-mark kind="previous" :size="16" />
         </button>
         <button
           type="button"
@@ -88,12 +86,7 @@
           data-p19="play"
           @click="handleTogglePlay"
         >
-          <svg v-if="isPlay" viewBox="0 0 1024 1024" width="18" height="18" aria-hidden="true" focusable="false">
-            <use xlink:href="#icon-pause" />
-          </svg>
-          <svg v-else viewBox="0 0 1024 1024" width="18" height="18" aria-hidden="true" focusable="false">
-            <use xlink:href="#icon-play" />
-          </svg>
+          <transport-mark :kind="isPlay ? 'pause' : 'play'" :size="19" />
         </button>
         <button
           type="button"
@@ -103,9 +96,7 @@
           data-p19="next"
           @click="handleNext"
         >
-          <svg viewBox="0 0 1024 1024" width="16" height="16" aria-hidden="true" focusable="false">
-            <use xlink:href="#icon-nextMusic" />
-          </svg>
+          <transport-mark kind="next" :size="16" />
         </button>
       </div>
     </div>
@@ -117,6 +108,7 @@ import { computed } from '@common/utils/vueTools'
 import { useRouter } from '@common/utils/vueRouter'
 import { writeClipboardText } from '@renderer/utils/ipc'
 import BrandGlyph from '../Toolbar/BrandGlyph.vue'
+import TransportMark from './TransportMark.vue'
 import ControlBtns from './ControlBtns.vue'
 import PlayProgress from './PlayProgress.vue'
 import usePlayProgress from '@renderer/utils/compositions/usePlayProgress'
@@ -141,6 +133,7 @@ export default {
   name: 'CorePlayBar',
   components: {
     BrandGlyph,
+    TransportMark,
     ControlBtns,
     PlayProgress,
   },
@@ -462,7 +455,7 @@ export default {
   min-width: var(--den-time-w);
   margin-right: 12px;
   text-align: right;
-  font-variant-numeric: tabular-nums;
+  .mixin-tabular-readout();
   // --color-550 在窗口框底色上只有 3.3（13px 正文要 4.5），换成次要文字色后 4.75
   color: var(--color-font-label);
   font-size: var(--den-fs-title);
@@ -552,10 +545,10 @@ export default {
   width: var(--den-play-btn);
   height: var(--den-play-btn);
   padding: 0;
-  border: 1px solid var(--color-line);
+  border: 1px solid transparent;
   border-radius: 50%;
-  background-color: var(--color-selected);
-  color: var(--color-primary-dark-200);
+  background-color: var(--color-action);
+  color: var(--color-action-ink);
   cursor: pointer;
   transition: background-color @transition-fast, transform @transition-fast;
 
@@ -564,13 +557,13 @@ export default {
   }
 
   &:hover {
-    background-color: var(--color-hover);
+    background-color: var(--color-action-hover);
   }
   &:active {
     transform: scale(.96);
   }
   &:focus-visible {
-    outline: 2px solid var(--color-primary);
+    outline: 2px solid var(--color-action-focus);
     outline-offset: 2px;
   }
 }
@@ -589,8 +582,11 @@ export default {
 }
 
 /* 主键的圆底是「这是主键」的唯一线索，空态也不能把它擦掉 */
-.playBtn.disabled:hover {
-  background-color: var(--color-selected);
+.playBtn.disabled, .playBtn.disabled:hover {
+  opacity: 1;
+  border-color: var(--color-line);
+  color: var(--color-button-font-disabled);
+  background-color: var(--color-button-background-disabled);
 }
 
 /* P56：歌名拿到 180px 基准后，900~1000 宽的窗口会把右侧传输键挤出视口。

@@ -20,48 +20,58 @@
     <ul ref="dom_lists_list" class="scroll" :class="[$style.listsContent, { [$style.sortable]: isModDown }]">
       <li
         class="default-list" :class="[$style.listsItem, {[$style.active]: defaultList.id == listId}, {[$style.clicked]: rightClickItemIndex == -2}, {[$style.fetching]: fetchingListStatus[defaultList.id]}]"
-        :aria-label="$t(defaultList.name)" :aria-selected="defaultList.id == listId"
-        @contextmenu="handleListsItemRigthClick($event, -2)" @click="handleListToggle(defaultList.id)"
+        @contextmenu="handleListsItemRigthClick($event, -2)"
       >
         <!-- <div v-if="defaultList.id == listId" :class="$style.activeIcon">
           <svg version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" height="40%" viewBox="0 0 451.846 451.847" space="preserve">
             <use xlink:href="#icon-right" />
           </svg>
         </div> -->
-        <span :class="$style.listsLabel">
+        <button
+          type="button" :class="$style.listsLabel"
+          :aria-current="defaultList.id == listId ? 'true' : undefined"
+          @click="handleListToggle(defaultList.id)"
+        >
           <transition name="list-active">
-            <svg-icon v-if="defaultList.id == listId" name="angle-right-solid" :class="$style.activeIcon" />
+            <svg-icon v-if="defaultList.id == listId" name="angle-right-solid" :class="$style.activeIcon" aria-hidden="true" />
           </transition>
           <span :class="$style.listName">{{ $t(defaultList.name) }}</span>
           <span v-if="listCounts[defaultList.id]" :class="$style.count">{{ listCounts[defaultList.id] }}</span>
-        </span>
+        </button>
       </li>
       <li
         class="default-list" :class="[$style.listsItem, {[$style.active]: loveList.id == listId}, {[$style.clicked]: rightClickItemIndex == -1}, {[$style.fetching]: fetchingListStatus[loveList.id]}]"
-        :aria-label="$t(loveList.name)" :aria-selected="loveList.id == listId"
-        @contextmenu="handleListsItemRigthClick($event, -1)" @click="handleListToggle(loveList.id)"
+        @contextmenu="handleListsItemRigthClick($event, -1)"
       >
-        <span :class="$style.listsLabel">
+        <button
+          type="button" :class="$style.listsLabel"
+          :aria-current="loveList.id == listId ? 'true' : undefined"
+          @click="handleListToggle(loveList.id)"
+        >
           <transition name="list-active">
-            <svg-icon v-if="loveList.id == listId" name="angle-right-solid" :class="$style.activeIcon" />
+            <svg-icon v-if="loveList.id == listId" name="angle-right-solid" :class="$style.activeIcon" aria-hidden="true" />
           </transition>
           <span :class="$style.listName">{{ $t(loveList.name) }}</span>
           <span v-if="listCounts[loveList.id]" :class="$style.count">{{ listCounts[loveList.id] }}</span>
-        </span>
+        </button>
       </li>
       <li
         v-for="(item, index) in userLists"
         :key="item.id" class="user-list"
         :class="[$style.listsItem, {[$style.active]: item.id == listId}, {[$style.clicked]: rightClickItemIndex == index}, {[$style.fetching]: fetchingListStatus[item.id]}]"
-        :data-index="index" :aria-label="item.name" :aria-selected="defaultList.id == listId" @contextmenu="handleListsItemRigthClick($event, index)"
+        :data-index="index" @contextmenu="handleListsItemRigthClick($event, index)"
       >
-        <span :class="$style.listsLabel" @click="handleListToggle(item.id, index + 2)">
+        <button
+          type="button" :class="$style.listsLabel"
+          :aria-current="item.id == listId ? 'true' : undefined"
+          @click="handleListToggle(item.id, index + 2)"
+        >
           <transition name="list-active">
-            <svg-icon v-if="item.id == listId" name="angle-right-solid" :class="$style.activeIcon" />
+            <svg-icon v-if="item.id == listId" name="angle-right-solid" :class="$style.activeIcon" aria-hidden="true" />
           </transition>
           <span :class="$style.listName">{{ item.name }}</span>
           <span v-if="listCounts[item.id]" :class="$style.count">{{ listCounts[item.id] }}</span>
-        </span>
+        </button>
         <base-input
           :class="$style.listsInput" type="text" :value="item.name"
           :placeholder="item.name" @keyup.enter="handleSaveListName(index, $event)" @blur="handleSaveListName(index, $event)"
@@ -415,6 +425,14 @@ export default {
   vertical-align: -0.05em;
 }
 .listsLabel {
+  box-sizing: border-box;
+  width: 100%;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  .mixin-row-focus();
   display: flex;
   flex-flow: row nowrap;
   align-items: center;
@@ -436,7 +454,7 @@ export default {
   margin-left: @space-1;
   font-size: 10px; // 列表数量是辅助元信息，不参与正文密度
   line-height: 16px;
-  font-variant-numeric: tabular-nums;
+  .mixin-tabular-readout();
   color: var(--color-font-label);
   opacity: .72;
 }

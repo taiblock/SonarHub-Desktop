@@ -6,6 +6,7 @@
         <tag-list :source="source" :tag-id="tagId" :sort-id="sortId" />
         <sort-tab :source="source" :tag-id="tagId" :sort-id="sortId" />
       </div>
+      <router-link :to="{ name: 'LocalRecommend' }" :class="[$style.btn, $style.recommend]" data-sonar-recommend-entry>{{ $t('local_rec_title') }}</router-link>
       <base-btn :class="$style.btn" :title="$t('songlist__import_input_tip_1')" data-sonar-home-control="open-list" outline min @click="visibleOpenSongListModal = true">{{ $t('songlist__import_input_show_btn') }}</base-btn>
       <base-selection :model-value="source" :class="$style.select" :title="playlistSourceTitle" data-sonar-home-control="playlist-source" :list="sourceList" item-key="id" item-name="name" @update:model-value="handleToggleSource" />
     </div>
@@ -169,6 +170,19 @@ export default {
   }
 }
 
+@media (max-width: 720px) {
+  .header { flex-wrap: wrap; }
+  .left { flex-basis: 190px; }
+}
+
+.recommend {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  border: 1px solid var(--color-primary);
+  border-radius: 6px;
+  font-weight: 650;
+}
 
 .select {
   font-size: var(--den-fs-body);

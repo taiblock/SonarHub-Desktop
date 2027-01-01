@@ -6,6 +6,7 @@ import { createTaskBarButtons, getWindowSizeInfo } from './utils'
 import { getOSVersion, getPlatform, isLinux, isMac, isWin } from '@common/utils'
 import { getProxy, openDevTools as handleOpenDevTools } from '@main/utils'
 import { applyCsp } from '@main/utils/csp'
+import { bindWindowApplicationIcon, getApplicationIconPath } from '../applicationIcon'
 import { mainSend } from '@common/mainIpc'
 import { emitPlatformEvent } from '@main/platform/emit'
 import { sendFocus, sendTaskbarButtonClick } from './rendererEvent'
@@ -99,7 +100,7 @@ export const createWindow = () => {
     transparent: !global.envParams.cmdParams.dt,
     hasShadow: global.envParams.cmdParams.dt,
     // enableRemoteModule: false,
-    ...(isWin ? { icon: path.join(global.staticPath, 'images', 'sonar-app.png') } : {}),
+    ...(isWin ? { icon: getApplicationIconPath(global.staticPath, global.lx.appSetting['common.applicationIcon']) } : {}),
     resizable: false,
     maximizable: false,
     fullscreenable: true,
@@ -128,6 +129,7 @@ export const createWindow = () => {
   const winURL = process.env.NODE_ENV !== 'production' ? 'http://localhost:9085' : `file://${path.join(encodePath(__dirname), 'index.html')}`
   void browserWindow.loadURL(winURL + `?os=${getPlatform()}&osver=${encodeURIComponent(getOSVersion())}&dt=${global.envParams.cmdParams.dt}&dark=${shouldUseDarkColors}&theme=${encodeURIComponent(JSON.stringify(theme))}`)
 
+  if (isWin) bindWindowApplicationIcon(browserWindow)
   winEvent()
 
   if (global.envParams.cmdParams.odt) handleOpenDevTools(browserWindow.webContents)

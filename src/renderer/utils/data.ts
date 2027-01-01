@@ -1,4 +1,4 @@
-// Modified by Sonar Hub contributors, 2026-12-12. See NOTICE.
+// Modified by Sonar Hub contributors, 2026-12-16. See NOTICE.
 /* eslint-disable @typescript-eslint/no-dynamic-delete */
 // Modified by lx-optimize on 2026-11-22
 import {
@@ -66,12 +66,10 @@ export const removeListPosition = async(id: string) => {
 }
 export const overwriteListPosition = async(ids: string[]) => {
   await initPosition()
-  const removedIds = []
+  const retained = new Set(ids)
   for (const id of Object.keys(listPosition)) {
-    if (ids.includes(id)) continue
-    removedIds.push(id)
+    if (!retained.has(id)) delete listPosition[id]
   }
-  for (const id of removedIds) delete listPosition[id]
   saveListPositionThrottle()
 }
 
@@ -136,12 +134,10 @@ export const removeListUpdateInfo = async(id: string) => {
 }
 export const overwriteListUpdateInfo = async(ids: string[]) => {
   await initListUpdateInfo()
-  const removedIds = []
+  const retained = new Set(ids)
   for (const id of Object.keys(listUpdateInfo)) {
-    if (ids.includes(id)) continue
-    removedIds.push(id)
+    if (!retained.has(id)) delete listUpdateInfo[id]
   }
-  for (const id of removedIds) delete listUpdateInfo[id]
   saveListUpdateInfo()
 }
 

@@ -19,6 +19,12 @@ const router = createRouter({
       },
     },
     {
+      path: '/recommend',
+      name: 'LocalRecommend',
+      component: require('./views/Recommend/index.vue').default,
+      meta: { name: 'SongList' },
+    },
+    {
       path: '/songList/detail',
       name: 'SongListDetail',
       component: require('./views/songList/Detail/index.vue').default,

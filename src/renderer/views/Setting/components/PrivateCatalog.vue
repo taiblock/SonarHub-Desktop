@@ -5,7 +5,7 @@
       <dt id="setting_source_label">{{ t('setting_source') }}</dt>
       <dd>
         <div :class="[$style.bar, $style.actions]" role="group" aria-labelledby="setting_source_label">
-          <base-btn min :disabled="!canRead" :title="t('setting_source_fetch_hint')" data-source-action="fetch" @click="refresh(true)">{{ t('setting_source_fetch') }}</base-btn>
+          <base-btn min :class="$style.primaryFetch" :disabled="!canRead" :title="t('setting_source_fetch_hint')" data-source-action="fetch" @click="refresh(true)">{{ t('setting_source_fetch') }}</base-btn>
           <base-btn min :disabled="!canRead" :title="t('setting_source_test_hint')" data-source-action="test" @click="testPage">{{ t('setting_source_test') }}</base-btn>
           <base-btn min :disabled="!canRead" :title="t('setting_source_update_hint')" data-source-action="update" @click="refresh(true, true)">{{ t('setting_source_update') }}</base-btn>
           <slot name="manager" />
@@ -18,7 +18,7 @@
         <p v-if="note" ref="feedbackRef" :class="$style.status" data-source-status data-source-feedback aria-live="polite" role="status">{{ note }}</p>
         <p v-for="msg in reports" :key="msg" :class="$style.warning" role="alert">{{ msg }}</p>
       </dd>
-      <dd>
+      <dd :class="$style.directory">
         <h3 id="personal-source-title" :title="t('private_repo_title')">{{ t('setting_source_paths') }}</h3>
         <div :class="$style.paths" data-source-paths>
           <div v-for="repo in repos" :key="repo" :class="$style.path">
@@ -856,8 +856,36 @@ export default {
   flex: none; min-width: 20px; height: 20px; line-height: 1; font-size: 17px;
   &:hover:not(:disabled) { background: var(--color-danger-bg); color: var(--color-danger-fg); }
 }
-.editor { margin-top: 7px; }
-.editor .input { flex: 1 1 220px; min-width: 0; max-width: 100%; font-size: var(--den-fs-label); }
+.directory {
+  border: 1px solid var(--color-line-strong);
+  border-radius: @radius-control;
+  padding: 10px !important;
+  display: block !important;
+  background: var(--color-raised);
+}
+.directory h3 { margin: 0 0 6px; }
+.directory .editor .input:focus-visible {
+  outline: 1px solid var(--color-action-focus);
+  outline-offset: -1px;
+  box-shadow: none;
+}
+.actions > button.primaryFetch:not(:disabled) {
+  border: 1px solid transparent;
+  background: var(--color-action);
+  color: var(--color-action-ink);
+  font-weight: 600;
+  &:hover { background: var(--color-action-hover); }
+  &:focus-visible { outline: 2px solid var(--color-action-focus); outline-offset: 2px; }
+}
+.directory .editor {
+  display: grid; margin-top: 7px; grid-template-columns: minmax(0, 1fr) auto auto;
+}
+.editor .input { width: 100%; min-width: 0; max-width: 100%; font-size: var(--den-fs-label); }
+@media (max-width: 580px) {
+  .directory .editor { grid-template-columns: minmax(0, 1fr) auto; }
+  .editor .input { grid-column: 1 / -1; }
+  .editor > button { justify-self: end; }
+}
 .address {
   display: block; width: fit-content; max-width: 100%; overflow-wrap: anywhere;
   padding-block: 4px; color: var(--color-primary-dark-200); user-select: text;

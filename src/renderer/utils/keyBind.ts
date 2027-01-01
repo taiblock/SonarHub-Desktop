@@ -59,7 +59,17 @@ const assertStopCallback = (element: HTMLElement) => {
   }
 }
 
+// Space belongs to a focused native activation control, just as text belongs
+// to a focused input. Preventing its keyup cancels Chromium's native click.
+const ownsSpaceActivation = (event: LX.KeyEvent): boolean => {
+  if (event.key !== ' ' || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return false
+  const el = event.target as HTMLElement | null
+  if (el?.closest == null || el.closest('.key-bind') != null) return false
+  return el.closest('button, input[type="checkbox"], input[type="radio"], input[type="button"], input[type="submit"], input[type="reset"]') != null
+}
+
 const handleKeyDown = (event: LX.KeyEvent) => {
+  if (ownsSpaceActivation(event)) return
   // if (assertStopCallback(event.target)) return
   // event.preventDefault()
   let keys = eventModifiers(event)
@@ -80,6 +90,10 @@ const handleKeyDown = (event: LX.KeyEvent) => {
 }
 
 const handleKeyUp = (event: LX.KeyEvent) => {
+  if (ownsSpaceActivation(event)) {
+    downKeys.delete('space')
+    return
+  }
   // if (assertStopCallback(event.target)) return
   event.preventDefault()
   let keys = eventModifiers(event)

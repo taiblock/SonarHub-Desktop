@@ -1,30 +1,36 @@
-<!-- Modified by Sonar Hub contributors, 2026-12-12. Upstream attribution: NOTICE. -->
+<!-- Modified by Sonar Hub contributors. Upstream attribution: NOTICE. -->
 <template>
-  <material-modal :show="props.modelValue" teleport="#view" width="60%" @close="emit('update:model-value', $event)" @after-enter="$refs.input.focus()">
-    <main class="scroll" :class="$style.main">
-      <h2>{{ $t('songlist__import_input_title') }}</h2>
-      <div :class="$style.inputContent">
-        <base-selection v-model="source" :class="$style.select" :list="props.sourceList" item-key="id" item-name="name" />
-        <base-input
-          ref="input"
-          v-model.trim="text"
-          :class="$style.input"
-          :placeholder="$t('songlist__import_input_tip')"
-          @submit="handleSubmit"
-        />
-      </div>
-      <div :class="$style.footer">
-        <div :class="$style.tips">
+  <material-modal :show="props.modelValue" :title="$t('songlist__import_input_title')"
+    teleport="#view" width="min(620px, calc(100vw - 32px))" max-width="calc(100vw - 24px)" min-width="0" max-height="calc(100% - 12px)"
+    @close="emit('update:model-value', $event)" @after-enter="input?.focus()">
+    <section :class="$style.sheet" data-sonar-shared-list-modal>
+      <main class="scroll" :class="$style.main">
+        <div :class="$style.inputContent">
+          <base-selection v-model="source" :class="$style.select" :list="props.sourceList" item-key="id" item-name="name" />
+          <base-input
+            ref="input"
+            v-model.trim="text"
+            :class="$style.input"
+            :placeholder="$t('songlist__import_input_tip')"
+            :aria-label="$t('songlist__import_input_tip')"
+            @submit="handleSubmit"
+          />
+        </div>
+        <details :class="$style.tips">
+          <summary>{{ $t('songlist__import_input_tip_1') }}</summary>
           <ul>
-            <li>{{ $t('songlist__import_input_tip_1') }}</li>
             <li>{{ $t('songlist__import_input_tip_2') }}</li>
             <li>{{ $t('songlist__import_input_tip_3') }}</li>
-
           </ul>
-        </div>
-        <base-btn :class="$style.btn" @click="handleSubmit">{{ $t('songlist__import_input_btn_confirm') }}</base-btn>
-      </div>
-    </main>
+        </details>
+      </main>
+      <footer :class="$style.footer">
+        <base-btn outline @click="emit('update:model-value', false)">{{ $t('btn_cancel') }}</base-btn>
+        <base-btn :class="$style.primary" :disabled="!text.trim().length || !source" @click="handleSubmit">
+          {{ $t('songlist__import_input_btn_confirm') }}
+        </base-btn>
+      </footer>
+    </section>
   </material-modal>
 </template>
 
@@ -47,16 +53,18 @@ const emit = defineEmits(['update:model-value'])
 const router = useRouter()
 const route = useRoute()
 const text = ref('')
+const input = ref(null)
 const source = ref('')
 
 watch(() => props.modelValue, (visible) => {
   if (!visible) return
-  source.value = openSongListInputInfo.source || route.query.source
+  const preferred = openSongListInputInfo.source || route.query.source
+  source.value = props.sourceList.some(item => item.id === preferred) ? preferred : props.sourceList[0]?.id ?? ''
   // text.value = openSongListInputInfo.text
 })
 
 const handleSubmit = () => {
-  if (!text.value.length) return
+  if (!text.value.trim() || !props.sourceList.some(item => item.id === source.value)) return
   setOpenSongListInputInfo(text.value, source.value)
   void router.push({
     path: '/songList/detail',
@@ -70,94 +78,75 @@ const handleSubmit = () => {
 
 </script>
 
-
 <style lang="less" module>
 @import '@renderer/assets/styles/layout.less';
-
+.sheet { display: flex; flex-direction: column; min-height: 0; }
 .main {
-  padding: 0 15px;
-  // max-width: 530px;
-  // min-width: 300px;
-  display: flex;
-  flex-flow: column nowrap;
+  flex: 0 1 auto;
   min-height: 0;
-  // max-height: 100%;
-  // overflow: hidden;
-  h2 {
-    font-size: var(--den-fs-head);
-    color: var(--color-font);
-    line-height: 1.3;
-    word-break: break-all;
-    // text-align: center;
-    padding: 15px 0 8px;
-  }
+  overflow-y: auto;
+  padding: 12px 16px 8px;
+  display: grid;
+  min-width: 0;
+  gap: 8px;
 }
 .inputContent {
-  display: flex;
-  flex-flow: row nowrap;
+  display: grid;
+  align-items: center;
+  gap: 8px;
+  grid-template-columns: minmax(94px, max-content) minmax(0, 1fr);
 }
 .select {
-  width: auto;
+  min-width: 0;
   :global {
     .label-content {
-      height: 100%;
-      border-top-right-radius: 0;
-      border-bottom-right-radius: 0;
+      height: var(--den-bar-ctrl-h, 30px);
+      border-radius: @radius-control;
     }
-
-    .selection-list {
-      li {
-        // background-color: var(--color-main-background);
-        text-align: center;
-        line-height: 32px;
-        font-size: var(--den-fs-body);
-        &:hover {
-          background-color: var(--color-button-background-hover);
-        }
-        &:active {
-          background-color: var(--color-button-background-active);
-        }
-      }
+    .selection-list li {
+      line-height: 32px;
+      font-size: var(--den-fs-body);
+      &:hover { background: var(--color-button-background-hover); }
     }
   }
 }
 .input {
-  flex: auto;
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
-  // width: 100%;
-  // height: 26px;
-  padding: 8px 8px;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  height: var(--den-bar-ctrl-h, 30px);
   color: var(--color-font);
+  border-radius: @radius-control;
+}
+.tips {
+  font-size: var(--den-fs-label);
+  line-height: 1.5;
+  color: var(--color-font-label);
+  summary { cursor: pointer; overflow-wrap: anywhere; }
+  ul { list-style: disc; padding-inline-start: 18px; margin-block: 5px 0; }
 }
 .footer {
-  margin: 50px 0 15px;
+  flex: none;
   display: flex;
-  flex-flow: row nowrap;
-  align-items: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  border-top: 1px solid var(--color-line);
+  padding: 8px 0;
+  margin: 0 16px;
+  button { min-width: 72px; }
 }
-
-.tips {
-  flex: auto;
-  font-size: var(--den-fs-body);
-  color: var(--color-font);
-  line-height: 1.5;
-  ul {
-    list-style: decimal;
-    padding-left: 15px;
-  }
+.primary:not(:disabled) {
+  border: 1px solid transparent;
+  background: var(--color-action);
+  color: var(--color-action-ink);
+  font-weight: 600;
+  &:hover { background: var(--color-action-hover); }
+  &:focus-visible { outline: 2px solid var(--color-action-focus); outline-offset: 2px; }
 }
-
-.btn {
-  // box-sizing: border-box;
-  // margin-left: 15px;
-  // margin-bottom: 15px;
-  // height: 36px;
-  // line-height: 36px;
-  // padding: 0 10px !important;
-  min-width: 80px;
-  // .mixin-ellipsis-1();
+@media (max-width: 440px) {
+  .main { padding: 7px 12px 5px; gap: 5px; }
+  .inputContent { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+  .footer { margin-inline: 12px; padding-block: 5px; }
 }
-
-
 </style>

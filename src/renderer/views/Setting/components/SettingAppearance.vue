@@ -27,8 +27,9 @@ dd
 //- （双音符 / 线稿 / 声波 / 唱片 / 单音符 / 撑满）念起来都像，看图才分得清。
 //- 与上面的主题选择器同一套视觉：方块 + 选中强调色，预览就是真实组件、真实 22px。
 dd
-  h3#basic_icon_style {{ $t('setting__theme_icon') }}
-  div
+  h3#basic_icon_style {{ $t(applicationIconOnWindows ? 'setting__app_icon' : 'setting__theme_icon') }}
+  application-icon-picker(v-if='applicationIconOnWindows')
+  div(v-else)
     ul(:class="$style.iconList" role="radiogroup" :aria-label="$t('setting__theme_icon')")
       li(
         v-for="item in iconStyleOptions" :key="item.value"
@@ -116,6 +117,8 @@ import { dialog } from '@renderer/plugins/Dialog'
 import ThemeEditModal from './ThemeEditModal/index.vue'
 import SettingSegmented from './SettingSegmented.vue'
 import BrandGlyph from '@renderer/components/layout/Toolbar/BrandGlyph.vue'
+import ApplicationIconPicker from './ApplicationIconPicker.vue'
+import { isWin } from '@common/utils'
 import { appSetting, updateSetting } from '@renderer/store/setting'
 import { getThemes, applyTheme, buildBgUrl } from '@renderer/store/utils'
 
@@ -125,6 +128,7 @@ export default {
     ThemeEditModal,
     SettingSegmented,
     BrandGlyph,
+    ApplicationIconPicker,
   },
   setup() {
     const t = useI18n()
@@ -291,6 +295,7 @@ export default {
       progressStyleOptions,
       playBtnsPositionOptions,
       iconStyleOptions,
+      applicationIconOnWindows: isWin,
     }
   },
 }

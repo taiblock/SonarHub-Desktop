@@ -1,40 +1,32 @@
-<!-- Modified by Sonar Hub contributors, 2026-12-12. See NOTICE. -->
+<!-- Modified by Sonar Hub contributors, 2026-12-16. See NOTICE. -->
 <template lang="pug">
 dt#backup {{ $t('setting__backup') }}
 dd
   h3#backup_part {{ $t('setting__backup_part') }}
-  div
-    base-btn.btn.gap-left(min @click="handleImportPlayList") {{ $t('setting__backup_part_import_list') }}
-    base-btn.btn.gap-left(min @click="handleExportPlayList") {{ $t('setting__backup_part_export_list') }}
-    base-btn.btn.gap-left(min @click="handleImportSetting") {{ $t('setting__backup_part_import_setting') }}
-    base-btn.btn.gap-left(min @click="handleExportSetting") {{ $t('setting__backup_part_export_setting') }}
+  div(:class="$style.controls")
+    base-btn.btn(min :disabled="backupBusy" @click="handleImportPlayList") {{ $t('setting__backup_part_import_list') }}
+    base-btn.btn(min :disabled="backupBusy" @click="handleExportPlayList") {{ $t('setting__backup_part_export_list') }}
+    base-btn.btn(min :disabled="backupBusy" @click="handleImportSetting") {{ $t('setting__backup_part_import_setting') }}
+    base-btn.btn(min :disabled="backupBusy" @click="handleExportSetting") {{ $t('setting__backup_part_export_setting') }}
+  span(:class="$style.status" role="status" aria-live="polite") {{ backupSection === 'part' ? backupStatus : '' }}
 dd
   h3#backup_all {{ $t('setting__backup_all') }}
-  div
-    base-btn.btn.gap-left(min @click="handleImportAllData") {{ $t('setting__backup_all_import') }}
-    base-btn.btn.gap-left(min @click="handleExportAllData") {{ $t('setting__backup_all_export') }}
+  div(:class="$style.controls")
+    base-btn.btn(min :disabled="backupBusy" @click="handleImportAllData") {{ $t('setting__backup_all_import') }}
+    base-btn.btn(min :disabled="backupBusy" @click="handleExportAllData") {{ $t('setting__backup_all_export') }}
+  span(:class="$style.status" role="status" aria-live="polite") {{ backupSection === 'all' ? backupStatus : '' }}
 dd
   h3#backup_other {{ $t('setting__backup_other') }}
-  div
-    base-btn.btn.gap-left(min @click="handleExportPlayListToText") {{ $t('setting__backup_other_export_list_text') }}
-    base-btn.btn.gap-left(min @click="handleExportPlayListToCsv") {{ $t('setting__backup_other_export_list_csv') }}
+  div(:class="$style.controls")
+    base-btn.btn(min :disabled="backupBusy" @click="handleExportPlayListToText") {{ $t('setting__backup_other_export_list_text') }}
+    base-btn.btn(min :disabled="backupBusy" @click="handleExportPlayListToCsv") {{ $t('setting__backup_other_export_list_csv') }}
+  span(:class="$style.status" role="status" aria-live="polite") {{ backupSection === 'other' ? backupStatus : '' }}
 </template>
 
 <script>
-import { toRaw } from '@common/utils/vueTools'
-// import { mergeSetting } from '@common/utils'
-// import { base as eventBaseName } from '@renderer/event/names'
-// import { defaultList, loveList, userLists } from '@renderer/core/share/list'
-import {
-  toNewMusicInfo,
-  // toOldMusicInfo,
-  filterMusicList,
-  fixNewMusicInfoQuality,
-} from '@renderer/utils'
-import {
-  showSelectDialog,
-  openSaveDir,
-} from '@renderer/utils/ipc'
+import { ref, toRaw } from '@common/utils/vueTools'
+import { toNewMusicInfo, filterMusicList, fixNewMusicInfoQuality } from '@renderer/utils'
+import { showSelectDialog, openSaveDir, updateSetting } from '@renderer/utils/ipc'
 import { dialog } from '@renderer/plugins/Dialog'
 import useImportTip from '@renderer/utils/compositions/useImportTip'
 import { useI18n } from '@renderer/plugins/i18n'
@@ -42,350 +34,164 @@ import { getListMusics, overwriteListFull, overwriteListMusics } from '@renderer
 import { LIST_IDS } from '@common/constants'
 import { defaultList, loveList, userLists } from '@renderer/store/list/state'
 import { withoutSourceSettings } from './sourceBackup'
-import { appSetting, updateSetting } from '@renderer/store/setting'
+import { mergePlaylistBackup } from './playlistBackup'
+import { appSetting } from '@renderer/store/setting'
 import migrateSetting, { migrateThemeSelection } from '@common/utils/migrateSetting'
-
 
 export default {
   name: 'SettingBackup',
   setup() {
     const t = useI18n()
-    // const setting = useRefGetter('setting')
-    // const settingVersion = useRefGetter('settingVersion')
-    // const setSettingVersion = useCommit('setSettingVersion')
-    // const setList = useCommit('list', 'setList')
     const showImportTip = useImportTip()
+    const backupBusy = ref(false)
+    const backupStatus = ref('')
+    const backupSection = ref('part')
+    const run = async(kind, action, section = 'part') => {
+      if (backupBusy.value) return
+      backupBusy.value = true
+      backupSection.value = section
+      backupStatus.value = t('setting__backup_busy')
+      try {
+        const completed = await action()
+        backupStatus.value = completed ? t(kind === 'import' ? 'setting__backup_import_done' : 'setting__backup_export_done') : ''
+      } catch {
+        backupStatus.value = t(kind === 'import' ? 'setting__backup_import_failed' : 'setting__backup_export_failed')
+      } finally {
+        backupBusy.value = false
+      }
+    }
 
     const getAllLists = async() => {
+      const headers = [defaultList, loveList, ...userLists].map(info => ({ ...toRaw(info) }))
       const lists = []
-      lists.push(await getListMusics(defaultList.id).then(musics => ({ ...defaultList, list: toRaw(musics) })))
-      lists.push(await getListMusics(loveList.id).then(musics => ({ ...loveList, list: toRaw(musics) })))
-
-      for await (const list of userLists) {
-        lists.push(await getListMusics(list.id).then(musics => ({ ...toRaw(list), list: toRaw(musics) })))
+      // Bounded IPC instead of one serial round trip per playlist or an
+      // unbounded burst; preserve backup order even on out-of-order reads.
+      for (let i = 0; i < headers.length; i += 4) {
+        const batch = await Promise.all(headers.slice(i, i + 4).map(async info => ({
+          ...info, list: toRaw(await getListMusics(info.id)),
+        })))
+        lists.push(...batch)
       }
-
       return lists
     }
 
-    const importOldListData = async(lists) => {
-      const allLists = await getAllLists()
-      for (const list of lists) {
-        try {
-          const targetList = allLists.find(l => l.id == list.id)
-          if (targetList) {
-            targetList.list = filterMusicList(list.list.map(m => toNewMusicInfo(m)))
-          } else {
-            allLists.push({
-              name: list.name,
-              id: list.id,
-              list: filterMusicList(list.list.map(m => toNewMusicInfo(m))),
-              source: list.source,
-              sourceListId: list.sourceListId,
-              locationUpdateTime: list.locationUpdateTime ?? null,
-            })
-          }
-        } catch (err) {
-          console.log(err)
-        }
-      }
-      const defaultList = allLists.shift().list
-      const loveList = allLists.shift().list
-      await overwriteListFull({ defaultList, loveList, userList: allLists })
-    }
-    const importNewListData = async(lists) => {
-      const allLists = await getAllLists()
-      for (const list of lists) {
-        try {
-          const targetList = allLists.find(l => l.id == list.id)
-          if (targetList) {
-            targetList.list = filterMusicList(list.list).map(m => fixNewMusicInfoQuality(m))
-          } else {
-            allLists.push({
-              name: list.name,
-              id: list.id,
-              list: filterMusicList(list.list).map(m => fixNewMusicInfoQuality(m)),
-              source: list.source,
-              sourceListId: list.sourceListId,
-              locationUpdateTime: list.locationUpdateTime ?? null,
-            })
-          }
-        } catch (err) {
-          console.log(err)
-        }
-      }
-      const defaultList = allLists.shift().list
-      const loveList = allLists.shift().list
-      await overwriteListFull({ defaultList, loveList, userList: allLists })
-    }
-    const importOldSettingData = (setting) => {
-      setting = migrateSetting(setting)
-      // P47：原本这里还会强制 `setting['common.isAgreePact'] = false`，让导入后重新弹协议。
-      // 协议弹窗已移除，这个键也不再有任何消费者，改写它只会白白污染用户备份。
-      updateSetting(withoutSourceSettings(setting))
-    }
-    const importNewSettingData = (setting) => {
-      updateSetting(withoutSourceSettings(migrateThemeSelection(setting)))
-    }
-
-
-    const importAllData = async(path) => {
-      let allData
-      try {
-        allData = await window.lx.worker.main.readLxConfigFile(path)
-      } catch (error) {
+    const loadLists = async(doc, legacy, full) => {
+      const convert = legacy
+        ? rows => filterMusicList(rows.map(m => toNewMusicInfo(m)))
+        : rows => filterMusicList(rows).map(m => fixNewMusicInfoQuality(m))
+      if (doc.type === 'defautlList' || (legacy && full && doc.defaultList)) {
+        const old = full ? doc.defaultList : doc.data
+        const musicInfos = convert(old.list)
+        if (old.list.length && !musicInfos.length) throw Error('Invalid playlist')
+        await overwriteListMusics({ listId: LIST_IDS.DEFAULT, musicInfos })
         return
       }
-
-      switch (allData.type) {
-        case 'allData':
-          // 兼容0.6.2及以前版本的列表数据
-          if (allData.defaultList) await overwriteListMusics({ listId: LIST_IDS.DEFAULT, musicInfos: filterMusicList(allData.defaultList.list.map(m => toNewMusicInfo(m))) })
-          else await importOldListData(allData.playList)
-          importOldSettingData(allData.setting)
-          break
-        case 'allData_v2':
-          await importNewListData(allData.playList)
-          importNewSettingData(allData.setting)
-          break
-        default: { showImportTip(allData.type) }
-      }
+      const data = mergePlaylistBackup(await getAllLists(), full ? doc.playList : doc.data, convert)
+      await overwriteListFull(data)
     }
-    const handleImportAllData = () => {
-      void showSelectDialog({
-        title: t('setting__backup_all_import_desc'),
+    const restore = async(kind, title, filterName) => run('import', async() => {
+      const result = await showSelectDialog({
+        title: t(title),
         properties: ['openFile'],
-        filters: [
-          { name: 'Setting', extensions: ['json', 'lxmc'] },
-          { name: 'All Files', extensions: ['*'] },
-        ],
-      }).then(result => {
-        if (result.canceled) return
-        void dialog.confirm({
+        filters: [{ name: filterName, extensions: ['json', 'lxmc'] }, { name: 'All Files', extensions: ['*'] }],
+      })
+      if (result.canceled || !result.filePaths[0]) return false
+      const doc = await window.lx.worker.main.readLxConfigFile(result.filePaths[0])
+      const supported = {
+        playlist: ['defautlList', 'playList', 'playList_v2'],
+        all: ['allData', 'allData_v2'],
+        settings: ['setting', 'setting_v2'],
+      }
+      if (!supported[kind].includes(doc?.type)) {
+        showImportTip(doc?.type)
+        return false
+      }
+      const legacy = !doc.type.endsWith('_v2')
+      const settings = kind === 'all' ? doc.setting : doc.data
+      if (kind !== 'playlist' && (!settings || typeof settings !== 'object' || Array.isArray(settings))) throw Error('Invalid settings')
+      const migrated = kind === 'playlist' ? null : (legacy ? migrateSetting(settings) : migrateThemeSelection(settings))
+      if (kind !== 'settings') {
+        const confirm = await dialog.confirm({
           message: t('setting__backup_part_import_list_confirm'),
           cancelButtonText: t('cancel_button_text'),
           confirmButtonText: t('confirm_button_text'),
-        }).then(confirm => {
-          if (!confirm) return
-          void importAllData(result.filePaths[0])
         })
-      })
-    }
-
-    const exportAllData = async(path) => {
-      let allData = {
-        type: 'allData_v2',
-        setting: withoutSourceSettings(appSetting),
-        playList: await getAllLists(),
+        if (!confirm) return false
+        await loadLists(doc, legacy, kind === 'all')
       }
-      void window.lx.worker.main.saveLxConfigFile(path, allData)
-    }
-    const handleExportAllData = () => {
-      void openSaveDir({
-        title: t('setting__backup_all_export_desc'),
-        defaultPath: 'lx_datas_v2.lxmc',
-      }).then(result => {
-        if (result.canceled) return
-        void exportAllData(result.filePath)
-      })
-    }
-
-    const exportSetting = (path) => {
-      const data = {
-        type: 'setting_v2',
-        data: withoutSourceSettings(appSetting),
+      if (kind !== 'playlist') {
+        await updateSetting(withoutSourceSettings(migrated))
       }
-      void window.lx.worker.main.saveLxConfigFile(path, data)
-    }
-    const handleExportSetting = () => {
-      void openSaveDir({
-        title: t('setting__backup_part_export_setting_desc'),
-        defaultPath: 'lx_setting_v2.lxmc',
-      }).then(result => {
-        if (result.canceled) return
-        exportSetting(result.filePath)
-      })
-    }
-
-    const importSetting = async(path) => {
-      let settingData
-      try {
-        settingData = await window.lx.worker.main.readLxConfigFile(path)
-      } catch (error) {
-        return
-      }
-
-      switch (settingData.type) {
-        case 'setting':
-          importOldSettingData(settingData.data)
-          break
-        case 'setting_v2':
-          importNewSettingData(settingData.data)
-          break
-        default: { showImportTip(settingData.type) }
-      }
-    }
-    const handleImportSetting = () => {
-      void showSelectDialog({
-        title: t('setting__backup_part_import_setting_desc'),
-        properties: ['openFile'],
-        filters: [
-          { name: 'Setting', extensions: ['json', 'lxmc'] },
-          { name: 'All Files', extensions: ['*'] },
-        ],
-      }).then(result => {
-        if (result.canceled) return
-        void importSetting(result.filePaths[0])
-      })
-    }
-
-    const exportPlayList = async(path) => {
-      const data = {
-        type: 'playList_v2',
-        data: await getAllLists(),
-      }
-      void window.lx.worker.main.saveLxConfigFile(path, data)
-    }
-    const handleExportPlayList = () => {
-      void openSaveDir({
-        title: t('setting__backup_part_export_list_desc'),
-        defaultPath: 'lx_list.lxmc',
-      }).then(result => {
-        if (result.canceled) return
-        void exportPlayList(result.filePath)
-      })
-    }
-
-    const importPlayList = async(path) => {
-      let listData
-      try {
-        listData = await window.lx.worker.main.readLxConfigFile(path)
-      } catch (error) {
-        return
-      }
-      console.log(listData.type)
-
-      switch (listData.type) {
-        case 'defautlList': // 兼容0.6.2及以前版本的列表数据
-          await overwriteListMusics({ listId: LIST_IDS.DEFAULT, musicInfos: filterMusicList(listData.data.list.map(m => toNewMusicInfo(m))) })
-          break
-        case 'playList':
-          await importOldListData(listData.data)
-          break
-        case 'playList_v2':
-          await importNewListData(listData.data)
-          break
-        default: { showImportTip(listData.type) }
-      }
-    }
-    const handleImportPlayList = () => {
-      void showSelectDialog({
-        title: t('setting__backup_part_import_list_desc'),
-        properties: ['openFile'],
-        filters: [
-          { name: 'Play List', extensions: ['json', 'lxmc'] },
-          { name: 'All Files', extensions: ['*'] },
-        ],
-      }).then(result => {
-        if (result.canceled) return
-        void dialog.confirm({
-          message: t('setting__backup_part_import_list_confirm'),
-          cancelButtonText: t('cancel_button_text'),
-          confirmButtonText: t('confirm_button_text'),
-        }).then(confirm => {
-          if (!confirm) return
-          void importPlayList(result.filePaths[0])
-        })
-      })
-    }
-
-    const exportPlayListToText = async(savePath, isMerge) => {
-      const lists = await getAllLists()
-      await window.lx.worker.main.exportPlayListToText(savePath, lists, isMerge)
-    }
-    const handleExportPlayListToText = async() => {
-      const confirm = await dialog.confirm({
+      return true
+    }, kind === 'all' ? 'all' : 'part')
+    const archive = async(title, defaultPath, getData, section = 'part') => run('export', async() => {
+      const result = await openSaveDir({ title: t(title), defaultPath })
+      if (result.canceled || !result.filePath) return false
+      await window.lx.worker.main.saveLxConfigFile(result.filePath, await getData())
+      return true
+    }, section)
+    const exportText = async extension => run('export', async() => {
+      const merge = await dialog.confirm({
         message: t('setting__backup_other_export_list_text_confirm'),
         cancelButtonText: t('cancel_button_text'),
         confirmButtonText: t('confirm_button_text'),
       })
-      if (confirm) {
-        void openSaveDir({
-          title: t('setting__backup_other_export_dir'),
-          defaultPath: 'lx_list_all.txt',
-        }).then(result => {
-          if (result.canceled) return
-          let path = result.filePath
-          if (!path.endsWith('.txt')) path += '.txt'
-          void exportPlayListToText(path, true)
-        })
+      const title = t('setting__backup_other_export_dir')
+      let path
+      if (merge) {
+        const result = await openSaveDir({ title, defaultPath: 'lx_list_all.' + extension })
+        if (result.canceled || !result.filePath) return false
+        path = result.filePath
+        if (!path.toLowerCase().endsWith('.' + extension)) path += '.' + extension
       } else {
-        void showSelectDialog({
-          title: t('setting__backup_other_export_dir'),
-          // defaultPath: currentStting.value.download.savePath,
-          properties: ['openDirectory'],
-        }).then(result => {
-          if (result.canceled) return
-          void exportPlayListToText(result.filePaths[0], false)
-        })
+        const result = await showSelectDialog({ title, properties: ['openDirectory'] })
+        if (result.canceled || !result.filePaths[0]) return false
+        path = result.filePaths[0]
       }
-    }
-
-    const exportPlayListToCsv = async(savePath, isMerge) => {
       const lists = await getAllLists()
-      await window.lx.worker.main.exportPlayListToCSV(savePath, lists, isMerge, `${t('music_name')},${t('music_singer')},${t('music_album')}\n`)
-    }
-    const handleExportPlayListToCsv = async() => {
-      const confirm = await dialog.confirm({
-        message: t('setting__backup_other_export_list_text_confirm'),
-        cancelButtonText: t('cancel_button_text'),
-        confirmButtonText: t('confirm_button_text'),
-      })
-      if (confirm) {
-        void openSaveDir({
-          title: t('setting__backup_other_export_dir'),
-          defaultPath: 'lx_list_all.csv',
-        }).then(result => {
-          if (result.canceled) return
-          let path = result.filePath
-          if (!path.endsWith('.csv')) path += '.csv'
-          void exportPlayListToCsv(path, true)
-        })
-      } else {
-        void showSelectDialog({
-          title: t('setting__backup_other_export_dir'),
-          // defaultPath: currentStting.value.download.savePath,
-          properties: ['openDirectory'],
-        }).then(result => {
-          if (result.canceled) return
-          void exportPlayListToCsv(result.filePaths[0], false)
-        })
-      }
-    }
-
-    // window.eventHub.on(eventBaseName.set_config, handleUpdateSetting)
-
-    // onBeforeUnmount(() => {
-    //   window.eventHub.off(eventBaseName.set_config, handleUpdateSetting)
-    // })
+      if (extension === 'txt') await window.lx.worker.main.exportPlayListToText(path, lists, merge)
+      else await window.lx.worker.main.exportPlayListToCSV(path, lists, merge, [t('music_name'), t('music_singer'), t('music_album')].join(',') + '\n')
+      return true
+    }, 'other')
 
     return {
-      // currentStting,
-      handleExportPlayList,
-      handleImportPlayList,
-      handleExportSetting,
-      handleImportSetting,
-      handleExportAllData,
-      handleImportAllData,
-      handleExportPlayListToText,
-      handleExportPlayListToCsv,
+      backupSection,
+      backupBusy,
+      backupStatus,
+      handleImportAllData: async() => restore('all', 'setting__backup_all_import_desc', 'Setting'),
+      handleImportPlayList: async() => restore('playlist', 'setting__backup_part_import_list_desc', 'Play List'),
+      handleImportSetting: async() => restore('settings', 'setting__backup_part_import_setting_desc', 'Setting'),
+      handleExportPlayList: async() => archive('setting__backup_part_export_list_desc', 'lx_list.lxmc', async() => ({
+        type: 'playList_v2', data: await getAllLists(),
+      })),
+      handleExportSetting: async() => archive('setting__backup_part_export_setting_desc', 'lx_setting_v2.lxmc', () => ({
+        type: 'setting_v2', data: withoutSourceSettings(appSetting),
+      })),
+      handleExportAllData: async() => archive('setting__backup_all_export_desc', 'lx_datas_v2.lxmc', async() => ({
+        type: 'allData_v2', setting: withoutSourceSettings(appSetting), playList: await getAllLists(),
+      }), 'all'),
+      handleExportPlayListToText: async() => exportText('txt'),
+      handleExportPlayListToCsv: async() => exportText('csv'),
     }
   },
 }
 </script>
 
 <style lang="less" module>
-.savePath {
-  font-size: var(--den-fs-body);
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+.status {
+  display: block;
+  color: var(--color-font);
+  font-size: var(--den-fs-body, 13px);
+  line-height: 1.45;
+  &:not(:empty) { margin-top: 6px; }
+  font-weight: 400;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 </style>

@@ -83,3 +83,16 @@
     background-color: var(--color-raised);
   }
 }
+
+// Keep the theme font and align only numeric glyphs across metrics and durations.
+.mixin-tabular-readout() {
+  font-variant-numeric: tabular-nums;
+}
+
+// Inset so scroll and overflow rails do not cut keyboard focus off.
+.mixin-row-focus() {
+  &:focus-visible {
+    outline: 1px solid var(--color-primary);
+    outline-offset: -1px;
+  }
+}

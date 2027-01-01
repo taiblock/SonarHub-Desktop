@@ -7,6 +7,7 @@ import { markRaw, markRawList } from '@common/utils/vueTools'
 import { boards, type Board, listDetailInfo, type ListDetailInfo } from './state'
 
 const cache = new Map<string, any>()
+let activeVersion = 0
 
 export const setBoard = (board: Board, source: LX.OnlineSource) => {
   // P15：「聚合搜索」(all) 不是榜单音源，getBoardsList 对它拿不到目录。
@@ -29,6 +30,7 @@ export const setListDetail = (result: ListDetailInfo, id: string, page: number) 
   else if (page == 1) listDetailInfo.noItemLabel = window.i18n.t('no_item')
 }
 export const clearListDetail = () => {
+  ++activeVersion
   listDetailInfo.list = []
   listDetailInfo.id = ''
   listDetailInfo.source = null
@@ -115,23 +117,31 @@ export const getListDetailAll = async(id: string, isRefresh = false): Promise<LX
  * @param isRefresh 是否跳过缓存
  * @returns
  */
-export const getAndSetListDetail = async(id: string, page: number, isRefresh = false) => {
-  // let [source, bangId] = tabId.split('__')
-  // if (!bangId) return
-  let key = `${id}__${page}`
+export const getAndSetListDetail = async(id: string, page: number, isRefresh = false): Promise<boolean> => {
+  const key = String(id) + '__' + page
+  if (!isRefresh && listDetailInfo.key === key && listDetailInfo.list.length) return false
 
-  if (!isRefresh && listDetailInfo.key == key && listDetailInfo.list.length) return
-
+  if (listDetailInfo.id !== id || listDetailInfo.page !== page) clearListDetail()
+  const request = ++activeVersion
+  listDetailInfo.id = id
+  listDetailInfo.page = page
+  listDetailInfo.source = id.split('__')[0] as LX.OnlineSource
   listDetailInfo.key = key
   listDetailInfo.noItemLabel = window.i18n.t('list__loading')
 
-  return getListDetail(id, page, isRefresh).then((result: ListDetailInfo) => {
-    if (key != listDetailInfo.key) return
+  try {
+    const result = await getListDetail(id, page, isRefresh)
+    if (request !== activeVersion) return false
     setListDetail(result, id, page)
-  }).catch((error: any) => {
-    clearListDetail()
-    listDetailInfo.noItemLabel = window.i18n.t('list__load_failed')
-    console.log(error)
+    return true
+  } catch (error: unknown) {
+    if (request !== activeVersion) return false
+    const code = typeof error === 'object' && error ? (error as { code?: string }).code : null
+    const reason = code === 'chart_access' ? 'leaderboard__unavailable_access' :
+      code === 'chart_busy' ? 'leaderboard__unavailable_busy' :
+        code === 'chart_timeout' || code === 'chart_network' ? 'leaderboard__unavailable_connection' :
+          code === 'chart_format' ? 'leaderboard__unavailable_data' : 'list__load_failed'
+    listDetailInfo.noItemLabel = window.i18n.t(reason)
     throw error
-  })
+  }
 }

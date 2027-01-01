@@ -1,4 +1,4 @@
-<!-- Modified by Sonar Hub contributors, 2026-12-12. See NOTICE. -->
+﻿<!-- Modified by Sonar Hub contributors, 2026-12-12. See NOTICE. -->
 <p align="center"><img src="resources/icons/128x128.png" alt="音枢声波图标" width="86" height="86"></p>
 
 # 音枢 · Sonar Hub for Windows
@@ -45,3 +45,9 @@
 - [LICENSE](LICENSE) · [NOTICE](NOTICE) · [上游项目协议](https://github.com/lyswhut/lx-music-desktop/blob/323e4bac505da428adae8db6b58039fb2b36b86d/README.md#项目协议) · [原中文条款](licenses/license_zh.txt) · [English](licenses/license_en.txt)
 
 维护者采取非商业运营方针，不因这项声明给 Apache-2.0 代码另加用途限制。请同时阅读上游补充协议和各组件的许可。应用不出售或授予音乐、封面、歌词、评论、平台接口或商标的权利。请遵守适用法律、服务条款与权利人授权，不得以免费、开源、自用或限时删除代替许可。联网功能可能向相关平台发送查询词及请求信息，第三方服务可随时变化。发现权利问题请通过本项目反馈并指明对应文件或版本，勿公开个人数据。
+
+## 2.12.6 RC9
+
+- 收听历史支持单首、多选、清空和确认取消；保留收藏、歌单和歌曲文件。
+- 优化设置页分组、搜索、按钮与下拉框的视觉和键盘交互。
+- Windows 便携候选未签名；覆盖安装器为本机定向升级，不作为公开通用安装包。

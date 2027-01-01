@@ -366,7 +366,7 @@ const handleOpenLibrary = () => {
 .progressText {
   color: var(--color-font-label);
   font-size: var(--den-fs-label);
-  font-variant-numeric: tabular-nums;
+  .mixin-tabular-readout();
 }
 
 .stats {
@@ -388,7 +388,7 @@ const handleOpenLibrary = () => {
 .statValue {
   color: var(--color-font);
   font-size: 18px; // 展示级：统计大数字，不参与密度
-  font-variant-numeric: tabular-nums;
+  .mixin-tabular-readout();
   font-weight: 600;
 }
 

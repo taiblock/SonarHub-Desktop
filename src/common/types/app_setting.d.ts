@@ -1,5 +1,6 @@
 // Modified by Sonar Hub contributors, 2026-12-12. Upstream attribution: NOTICE.
 import type { I18n } from '../../lang/i18n'
+import type { ApplicationIconId } from '../appIcon'
 
 declare global {
 
@@ -85,6 +86,7 @@ declare global {
        * bold=撑满双音符
        */
       'common.iconStyle': 'sonar' | 'note' | 'outline' | 'wave' | 'disc' | 'single' | 'bold'
+      'common.applicationIcon': ApplicationIconId
 
       /**
        * 启用透明窗口

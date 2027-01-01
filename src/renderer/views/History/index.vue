@@ -1,10 +1,3 @@
-<!-- M1 · 收听历史。
-     这一页不是「播放列表的另一种排序」，回答的是另一类问题：
-     我这一年听得多不多（热力图）、我一般在什么时候听（时段）、我最近在听什么（列表）。
-     所以三块内容共用同一份事件流：统计卡与热力图是聚合视图，底部列表是去重视图。
-
-     刻意没做的事：不做「按来源/歌手筛选」。历史页的数据量是千级，
-     筛选器会让人误以为这里该有「管理」职责，那是歌单该干的事。 -->
 <template>
   <div ref="dom_root" :class="$style.history">
     <div :class="$style.header">
@@ -15,7 +8,11 @@
             {{ $t('history__total_plays_all', { num: state.totalPlays }) }}
           </span>
           <button
-            v-if="recent.length > 0"
+v-if="recent.length" type="button" :class="$style.manageBtn"
+            data-history-manage :aria-pressed="managing" :disabled="pending" @click="toggleManage"
+          >{{ $t(managing ? 'history__done' : 'history__manage') }}</button>
+          <button
+            v-if="recent.length > 0 || state.totalPlays > 0" :disabled="pending"
             type="button"
             :class="$style.textBtn"
             data-history-clear
@@ -112,6 +109,20 @@
             </span>
           </div>
 
+          <div v-if="managing && recent.length" :class="$style.selectionBar" data-history-selection>
+            <label>
+              <input
+type="checkbox" :checked="allSelected" :indeterminate="selectedCount > 0 && !allSelected"
+                data-history-select-all :disabled="pending" @change="selectAll"
+>
+              {{ $t('history__select_all') }}
+            </label>
+            <span aria-live="polite">{{ $t('history__selected', { num: selectedCount }) }}</span>
+            <button
+type="button" data-history-remove-selected :class="$style.dangerBtn"
+              :disabled="!selectedCount || pending" @click="confirmRemove(selection)"
+            >{{ $t('history__remove') }}</button>
+          </div>
           <div v-if="!state.loaded" :class="$style.empty">{{ $t('history__loading') }}</div>
           <common-empty-state
             v-else-if="recent.length === 0"
@@ -144,11 +155,15 @@
                 :class="[$style.row, { active: isPlaying(item.id) }]"
                 :style="{ height: rowHeight + 'px' }"
                 :data-history-row="item.id"
-                @click="handlePlay(item)"
+                @click="managing ? toggleItem(item.id) : handlePlay(item)"
               >
                 <!-- 序号列：正在播的那首换成均衡器条，与榜单同一处语义 -->
                 <div class="list-item-cell no-select" :class="$style.rankCell" style="flex: 0 0 var(--history-rank-width);">
-                  <span v-if="isPlaying(item.id)" :class="[$style.eq, { [$style.paused]: !isPlayingState }]" aria-hidden="true">
+                  <input
+v-if="managing" type="checkbox" :aria-label="item.name" :checked="selection.includes(item.id)"
+                    :disabled="pending" :data-history-check="item.id" @click.stop @change="toggleItem(item.id)"
+>
+                  <span v-else-if="isPlaying(item.id)" :class="[$style.eq, { [$style.paused]: !isPlayingState }]" aria-hidden="true">
                     <i /><i /><i />
                   </span>
                   <span v-else>{{ index + 1 }}</span>
@@ -177,9 +192,10 @@
                 </div>
                 <div :class="$style.removeCell" style="flex: 0 0 28px;">
                   <button
-                    type="button" :class="$style.rowRemove" :aria-label="$t('history__remove')"
+                    v-if="!managing" type="button" :class="$style.rowRemove" :disabled="pending" :title="$t('history__remove')"
+                    :aria-label="$t('history__remove') + ': ' + item.name"
                     :data-history-remove="item.id"
-                    @click.stop="handleRemove(item.id)"
+                    @click.stop="confirmRemove([item.id])"
                   >
                     <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
                       <path d="M6 6l12 12M18 6L6 18" />
@@ -206,7 +222,7 @@ import { getFontSizeWithScreen } from '@renderer/utils'
 import { DENSITY_PRESETS } from '@renderer/components/density'
 import { setPlayMusicInfo } from '@renderer/store/player/action'
 import { play, setMusicUrl } from '@renderer/core/player'
-import { historyHeatmap, historyStats, playHistoryState, recentPlays, clearAllHistory, removeHistoryItem } from '@renderer/store/playHistory'
+import { historyHeatmap, historyStats, playHistoryState, recentPlays, clearAllHistory, removeHistoryItems } from '@renderer/store/playHistory'
 import { dialog } from '@renderer/plugins/Dialog'
 import { useI18n } from '@renderer/plugins/i18n'
 import useScrollTitle from '@renderer/utils/useScrollTitle'
@@ -348,20 +364,44 @@ export default {
       play()
     }
 
-    const handleRemove = async(id) => {
-      await removeHistoryItem(id)
+    const managing = ref(false)
+    const pending = ref(false)
+    const selection = ref([])
+    const selectedCount = computed(() => selection.value.length)
+    const allSelected = computed(() => recent.value.length > 0 && selectedCount.value === recent.value.length)
+    const toggleManage = () => {
+      if (pending.value) return
+      selection.value = []
+      managing.value = !managing.value
     }
-
-    const handleClear = async() => {
-      const yes = await dialog.confirm({
-        message: t('history__clear_confirm'),
-        cancelButtonText: t('cancel_button_text'),
-        confirmButtonText: t('history__clear'),
-      }).catch(() => false)
-      if (!yes) return
-      await clearAllHistory()
-      void dialog({ message: t('history__cleared') })
+    const toggleItem = id => {
+      if (pending.value) return
+      selection.value = selection.value.includes(id)
+        ? selection.value.filter(it => it !== id) : [...selection.value, id]
     }
+    const selectAll = () => {
+      if (!pending.value) selection.value = allSelected.value ? [] : recent.value.map(it => it.id)
+    }
+    const applyEdit = async(message, label, action) => {
+      if (pending.value) return
+      pending.value = true
+      try {
+        if (!await dialog.confirm({ message, cancelButtonText: t('cancel_button_text'), confirmButtonText: label })) return
+        await action()
+        selection.value = []
+        if (!recent.value.length) managing.value = false
+      } catch {
+        await dialog({ message: t('history__write_error') })
+      } finally {
+        pending.value = false
+      }
+    }
+    const confirmRemove = async(selection) => {
+      const ids = [...new Set(selection)]
+      if (!ids.length) return
+      return applyEdit(t('history__remove_confirm', { num: ids.length }), t('history__remove'), async() => removeHistoryItems(ids))
+    }
+    const handleClear = async() => applyEdit(t('history__clear_confirm'), t('history__clear'), clearAllHistory)
 
     // 封面挂掉了就把 img 摘掉，露出底下的占位图标 ——
     // 音源给的图片链接带着时效，过了就是 404，不处理会留下一个破图标
@@ -396,7 +436,15 @@ export default {
       formatTime,
       cellTitle,
       handlePlay,
-      handleRemove,
+      confirmRemove,
+      managing,
+      pending,
+      selection,
+      selectedCount,
+      allSelected,
+      toggleManage,
+      toggleItem,
+      selectAll,
       handleClear,
       handleCoverError,
       handleCellClick,
@@ -515,7 +563,7 @@ export default {
   font-weight: 600;
   line-height: 1.2;
   color: var(--color-font);
-  font-variant-numeric: tabular-nums;
+  .mixin-tabular-readout();
 }
 
 /* 0 是「没有」而不是「第 0 天」，压暗一档，不要跟实打实的数字抢注意力 */
@@ -840,7 +888,7 @@ export default {
   background: transparent;
   color: var(--color-font-label);
   cursor: pointer;
-  opacity: 0;
+  opacity: .8;
   transition: opacity @duration-1 @ease-standard, color @duration-1 @ease-standard;
 
   &:hover {
@@ -855,6 +903,25 @@ export default {
     opacity: 1;
   }
 }
+
+.manageBtn, .dangerBtn {
+  min-height: 28px; padding: 2px 10px; border: 1px solid var(--color-line-strong);
+  background: var(--color-raised); color: var(--color-font); border-radius: @radius-control; cursor: pointer;
+  &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+  &:disabled { opacity: .48; cursor: default; }
+}
+.manageBtn[aria-pressed="true"] { border-color: var(--color-primary); color: var(--color-primary); }
+.dangerBtn { color: var(--color-danger-fg); }
+.rowRemove:focus-visible { outline: 2px solid var(--color-primary); opacity: 1; }
+.selectionBar { display: flex; align-items: center; flex-wrap: wrap; gap: @space-3; padding: @space-2 @space-3;
+  background: var(--color-raised); border: 1px solid var(--color-line); border-radius: @radius-control;
+  label { display: inline-flex; align-items: center; gap: @space-1; cursor: pointer; }
+  span { color: var(--color-font-label); }
+  .dangerBtn { margin-inline-start: auto; }
+}
+.selectionBar input, .rankCell input { accent-color: var(--color-primary); width: 16px; height: 16px; cursor: pointer; }
+.headerActions { flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 700px) { .headerHint { display: none; } }
 
 /* ---- 空态 ---- */
 .empty {

@@ -4,6 +4,9 @@
       <button type="button" class="btn btn-theme" :disabled="!props.boardId || playingOrdered" @click="handlePlayOrdered">
         {{ $t('list__play_ordered') }}
       </button>
+      <button v-if="retry" type="button" class="btn btn-theme" @click="retryList">
+        {{ $t('leaderboard__retry') }}
+      </button>
     </div>
     <material-online-list
       ref="listRef"
@@ -36,6 +39,8 @@ const {
   listRef,
   listDetailInfo,
   getList,
+  retry,
+  retryList,
   handlePlayList,
 } = useList()
 
@@ -95,6 +100,9 @@ defineExpose({ hideMenu })
 
 .collectionToolbar {
   flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   padding: 6px 10px;
 }
 

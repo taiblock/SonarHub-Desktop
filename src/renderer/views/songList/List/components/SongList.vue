@@ -268,6 +268,7 @@ defineExpose({
   transition: transform .35s cubic-bezier(.2, .8, .2, 1);
 }
 .playCount {
+  .mixin-tabular-readout();
   position: absolute;
   top: @space-1;
   right: @space-2;
@@ -361,6 +362,10 @@ defineExpose({
   flex: 1 1 auto;
   min-width: 0;
   .mixin-ellipsis-1();
+}
+.total,
+.time {
+  .mixin-tabular-readout();
 }
 .total,
 .time,
